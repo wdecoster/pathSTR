@@ -307,8 +307,11 @@ def create_app(args, *, log_to_file=True, base_path=None):
                     "textAlign": "center",
                 },
             ),
+            # the gene last picked on the length or composition tab, see sync_gene_on_tab_switch
+            dcc.Store(id="selected-gene"),
             dcc.Tabs(
-                [
+                id="tabs",
+                children=[
                     dcc.Tab(
                         label="Overview",
                         style=tab_style,
@@ -634,6 +637,7 @@ def create_app(args, *, log_to_file=True, base_path=None):
                     ),
                     dcc.Tab(
                         label="Repeat length",
+                        value="tab-length",
                         style=tab_style,
                         selected_style=tab_selected_style,
                         children=[
@@ -735,6 +739,7 @@ def create_app(args, *, log_to_file=True, base_path=None):
                     ),
                     dcc.Tab(
                         label="Repeat Composition",
+                        value="tab-composition",
                         style=tab_style,
                         selected_style=tab_selected_style,
                         children=[
@@ -1398,6 +1403,43 @@ def create_app(args, *, log_to_file=True, base_path=None):
                 {"display": "none"},
                 {"display": "flex", "justifyContent": "center", "alignItems": "center"},
             )
+
+    ## keep the gene selection of the length and composition tabs in sync, lazily:
+    ## remember the gene last picked on either tab, and only set the other tab's dropdown
+    ## when that tab is opened. Syncing immediately would redraw the hidden tab's plots on
+    ## every pick (the composition sequence plot takes up to seconds for some genes).
+    ## No cycle: the store is only read as State by the callback that sets the dropdowns.
+    app.clientside_callback(
+        """
+        function(lengthGene, compositionGene) {
+            const source = dash_clientside.callback_context.triggered[0].prop_id.split(".")[0];
+            return source === "dropdown-gene-composition" ? compositionGene : lengthGene;
+        }
+        """,
+        Output("selected-gene", "data"),
+        Input("dropdown-gene-length", "value"),
+        Input("dropdown-gene-composition", "value"),
+        prevent_initial_call=True,
+    )
+
+    app.clientside_callback(
+        """
+        function sync_gene_on_tab_switch(tab, gene, lengthGene, compositionGene) {
+            const nu = dash_clientside.no_update;
+            if (!gene) { return [nu, nu]; }
+            if (tab === "tab-length" && lengthGene !== gene) { return [gene, nu]; }
+            if (tab === "tab-composition" && compositionGene !== gene) { return [nu, gene]; }
+            return [nu, nu];
+        }
+        """,
+        Output("dropdown-gene-length", "value"),
+        Output("dropdown-gene-composition", "value"),
+        Input("tabs", "value"),
+        State("selected-gene", "data"),
+        State("dropdown-gene-length", "value"),
+        State("dropdown-gene-composition", "value"),
+        prevent_initial_call=True,
+    )
 
     ## changing the dropdown-gene-composition should clear the kmer-options-raw-sort values
     @app.callback(
