@@ -60,5 +60,21 @@ class AppEntrypointTests(unittest.TestCase):
         create.assert_called_once_with(args)
 
 
+class UniqueSampleNameTests(unittest.TestCase):
+    def test_unique_names_are_kept(self):
+        self.assertEqual(app.unique_sample_names(["a", "b"], {"c"}), ["a", "b"])
+
+    def test_cohort_names_are_marked_as_uploaded(self):
+        self.assertEqual(
+            app.unique_sample_names(["HG00641", "HG00641"], {"HG00641"}),
+            ["HG00641_uploaded", "HG00641_uploaded_2"],
+        )
+
+    def test_repeated_uploads_are_numbered_without_clashes(self):
+        self.assertEqual(
+            app.unique_sample_names(["x", "x_2", "x"], set()), ["x", "x_2", "x_3"]
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
