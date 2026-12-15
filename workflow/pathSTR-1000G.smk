@@ -12,7 +12,7 @@ from pathSTR.repeats import STRCHIVE_VERSION, strchive_url
 # setting up paths, all can be overridden with --config key=value
 # work_dir receives all outputs (VCFs, cramino, plots, zip archives)
 work_dir = config.get("work_dir", f"/home/AD/wdecoster/pathSTR_work_STRchive-{STRCHIVE_VERSION}/")
-strdust = config.get("strdust", "/home/AD/wdecoster/bin/STRdust-v1.7.0/STRdust")
+strdust = config.get("strdust", "/home/AD/wdecoster/bin/STRdust-v1.7.1/STRdust")
 cramino = config.get("cramino", "/home/AD/wdecoster/bin/cramino-v2.0.0/cramino")
 # uv runs the web app's locked environment, used to build the database
 uv = config.get("uv", "/home/AD/wdecoster/envs/uv/bin/uv")
