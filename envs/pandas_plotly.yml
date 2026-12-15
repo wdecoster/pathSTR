@@ -1,0 +1,7 @@
+name: pandas_plotly
+channels:
+  - conda-forge
+dependencies:
+  - python=3.13
+  - pandas=2.3.3
+  - plotly=6.3.1

@@ -17,3 +17,7 @@ scripts/__pycache__/*
 __pycache__/
 *.pyc
 .venv/
+.snakemake/
+# indexes htslib downloads when reading remote CRAMs/BAMs in the working directory
+*.crai
+*.bai

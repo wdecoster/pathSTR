@@ -1,59 +1,45 @@
 import os
+import sys
 import pandas as pd
 
+# The repository root holds the inputs (data/, scripts/, envs/) and the pathSTR package
+repo_dir = os.path.dirname(workflow.basedir)
+sys.path.insert(0, repo_dir)
+# the STRchive release is pinned in one place, shared with the web app
+from pathSTR.repeats import STRCHIVE_VERSION, strchive_url
 
-def parse_motifs(info):
-    """Return the motif of the repeat"""
-    return [i.split('=')[1] for i in info.split(";") if i.startswith("MOTIFS=")][0] 
-
-# setting up paths
-work_dir = "/home/AD/wdecoster/pathSTR/"
-strdust = "/home/AD/wdecoster/repositories/STRdust/target/release/STRdust"
-
-## setting up loci to target from STRchive
-strchive = pd.read_csv(
-    "https://github.com/dashnowlab/STRchive/raw/main/data/catalogs/STRchive-disease-loci.hg38.TRGT.bed",
-    sep="\t",
-    header=None,
-    names=["chrom", "start", "end", "info"],
-)
-targets_strdust = os.path.join(work_dir, "data/STRchive_STRdust.bed")
-strchive.to_csv(targets_strdust, sep="\t", index=False, header=False)
-strchive["motif"] = strchive["info"].apply(lambda x: parse_motifs(x))
-
-targets_longtr = os.path.join(work_dir, "data/STRchive_LongTR.bed")
-strchive[["chrom", "start", "end", "motif"]].to_csv(
-    targets_longtr,
-    sep="\t",
-    index=False,
-    header=False,
-)
-strchive_t2t = pd.read_csv(
-    "https://github.com/dashnowlab/STRchive/raw/main/data/catalogs/STRchive-disease-loci.T2T-chm13.TRGT.bed",
-    sep="\t",
-    header=None,
-    names=["chrom", "start", "end", "info"],
-)
-targets_strdust_t2t = os.path.join(work_dir, "data/STRchive_STRdust_t2t.bed")
-strchive_t2t.to_csv(targets_strdust_t2t, sep="\t", index=False, header=False)
-strchive_t2t["motif"] = strchive_t2t["info"].apply(lambda x: parse_motifs(x))
-targets_longtr_t2t = os.path.join(work_dir, "data/STRchive_LongTR_t2t.bed")
-strchive_t2t[["chrom", "start", "end", "motif"]].to_csv(
-    targets_longtr_t2t,
-    sep="\t",
-    index=False,
-    header=False,
-)
-
-
+# setting up paths, all can be overridden with --config key=value
+# work_dir receives all outputs (VCFs, cramino, plots, zip archives)
+work_dir = config.get("work_dir", f"/home/AD/wdecoster/pathSTR_work_STRchive-{STRCHIVE_VERSION}/")
+strdust = config.get("strdust", "/home/AD/wdecoster/bin/STRdust-v1.7.0/STRdust")
+cramino = config.get("cramino", "/home/AD/wdecoster/bin/cramino-v2.0.0/cramino")
+# date suffix of the Gustafson sample lists in data/, see README for how to regenerate them
+gustafson_list_date = config.get("gustafson_list_date", "20261215")
 if "extra" not in config:
     config["extra"] = ""
+
+print(f"\nUsing STRchive {STRCHIVE_VERSION}, writing output to {work_dir}\n")
+
+## setting up loci to target from STRchive
+targets = {
+    "hg38": os.path.join(work_dir, f"data/STRchive_{STRCHIVE_VERSION}_hg38.bed"),
+    "t2t": os.path.join(work_dir, f"data/STRchive_{STRCHIVE_VERSION}_t2t.bed"),
+}
+os.makedirs(os.path.join(work_dir, "data"), exist_ok=True)
+for build, catalog in [("hg38", "hg38"), ("t2t", "T2T-chm13")]:
+    pd.read_csv(
+        strchive_url(f"data/catalogs/STRchive-disease-loci.{catalog}.TRGT.bed"),
+        sep="\t",
+        header=None,
+        names=["chrom", "start", "end", "info"],
+    ).to_csv(targets[build], sep="\t", index=False, header=False)
+
 
 # setting up sample dataframes
 
 def vienna():
     df = pd.read_table(
-        os.path.join(work_dir, "data/all_cram_names_ftp.txt"),
+        os.path.join(repo_dir, "data/all_cram_names_ftp.txt"),
         header=None,
         names=["filename"],
     )
@@ -61,7 +47,7 @@ def vienna():
     "https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/data_collections/1KG_ONT_VIENNA/"
 )
     df["sample"] = df["filename"].str.replace(".hg38.cram", "", regex=False)
-    
+
     df["hg38_path"] = (vienna_ftp + "hg38/" + df["filename"].astype(str))
     df["t2t_path"] = (vienna_ftp + "t2t/" + df["filename"].str.replace(".hg38.", ".t2t.", regex=False).astype(str))
     df["source"] = "Noyvert/Schloissnig"
@@ -70,7 +56,7 @@ def vienna():
 def gustafson(build):
     df = pd.read_table(
         os.path.join(
-            work_dir, f"data/list-miller-2025103_{build}.txt"
+            repo_dir, f"data/list-miller-{gustafson_list_date}_{build}.txt"
         ),
         header=None,
         names=["filename"],
@@ -92,7 +78,7 @@ def gustafson(build):
     return df.drop(columns="filename")
 
 # GUSTAFSON
-# note that this function contains hardcoded paths to a list generated using aws s3 ls, which will have to be updated when updating the database
+# the sample lists are generated using aws s3 ls (see README), and will have to be updated when updating the database
 samples_vienna = vienna()
 samples_gustafson_hg38 = gustafson("hg38")
 samples_gustafson_t2t = gustafson("chm13")
@@ -106,7 +92,7 @@ samples_gustafson = pd.merge(
 
 # SAMPLEINFO
 sample_info = pd.read_table(
-    os.path.join(work_dir, "data/igsr_samples.tsv"),
+    os.path.join(repo_dir, "data/igsr_samples.tsv"),
     usecols=["Sample name", "Superpopulation code", "Sex"],
 ).set_index("Sample name")
 
@@ -118,17 +104,15 @@ samples = (
     .set_index("sample")
     .join(sample_info)
     .dropna(subset=["Sex", "Superpopulation code"])
-    
+
 )
 
 print("\nSources and samples in study:")
 print(samples["source"].value_counts().to_string() + "\n")
 
-samples.to_csv(
-    os.path.join(work_dir, "data/pathSTR_samples.tsv"),
-    sep="\t",
-    index=True,
-)
+# written to the repository, as it is used with app.py --sample_info and tracked in git
+sample_table = os.path.join(repo_dir, "data/pathSTR_samples.tsv")
+samples.to_csv(sample_table, sep="\t", index=True)
 
 
 def get_ref(wildcards):
@@ -138,18 +122,8 @@ def get_ref(wildcards):
     }[wildcards.build]
 
 
-def get_targets_strdust(wildcards):
-    return {
-        "hg38": targets_strdust,
-        "t2t": targets_strdust_t2t,
-    }[wildcards.build]
-
-
-def get_targets_longtr(wildcards):
-    return {
-        "hg38": targets_longtr,
-        "t2t": targets_longtr_t2t,
-    }[wildcards.build]
+def get_targets(wildcards):
+    return targets[wildcards.build]
 
 
 def get_path(wildcards):
@@ -162,10 +136,6 @@ def get_haploid_chroms(wildcards):
         return ""
     else:
         return "--haploid chrX,chrY"
-
-
-def get_sex(wildcards):
-    return samples.loc[wildcards.sample, "Sex"]
 
 
 def get_vcfs(wildcards):
@@ -184,22 +154,17 @@ rule all:
             sample=samples.dropna(subset=["hg38_path"]).index,
             build=["hg38"],
         ),
-        longtr=expand(
-            os.path.join(work_dir, "pathSTR_LongTR/{build}/{sample}.vcf.gz"),
-            sample=samples.dropna(subset=["hg38_path"]).index,
-            build=["hg38"],
-        ),
         length_vs_yield=os.path.join(work_dir, "plots/yield_vs_length.html"),
         good_samples=expand(
             os.path.join(
                 work_dir, "pathSTR_{genotyper}_good_samples/{build}/good_samples.txt"
             ),
-            genotyper=["STRdust", "LongTR"],
+            genotyper=["STRdust"],
             build=["hg38", "t2t"],
         ),
         good_samples_zip=expand(
             os.path.join(work_dir, "pathSTR_{genotyper}_{build}_good_samples.zip"),
-            genotyper=["STRdust", "LongTR"],
+            genotyper=["STRdust"],
             build=["hg38", "t2t"],
         ),
         sex_check=os.path.join(work_dir, "plots/sex_check.html"),
@@ -226,6 +191,8 @@ rule extra_repeats:
         ),
 
 
+# STRdust >= 1.0 requires a clustering strategy for --unphased; ward is the general choice
+# and the behaviour of the earlier default. Outlier reads are reported without --find-outliers.
 rule strdust_unphased:
     output:
         os.path.join(work_dir, "pathSTR_STRdust/{build}/{sample}.vcf.gz"),
@@ -234,47 +201,21 @@ rule strdust_unphased:
     params:
         cram=get_path,
         ref=get_ref,
-        targets=get_targets_strdust,
+        targets=get_targets,
         binary=strdust,
         haploid_chroms=get_haploid_chroms,
     conda:
-        "/home/AD/wdecoster/anaconda3/envs/samtools"
+        os.path.join(repo_dir, "envs/samtools.yml")
     shell:
-        """RUST_LOG=debug {params.binary} \
+        """RUST_LOG=info {params.binary} \
         -R {params.targets} \
         --support 2 \
-        --unphased \
-        --find-outliers \
+        --unphased ward \
         {params.haploid_chroms} \
         --somatic \
         {params.ref} \
         {params.cram} 2> {log} \
         | bgzip > {output} 2>> {log}
-        """
-
-
-rule longTR:
-    # this rule uses a hacked version of LongTR, in which the check for existance of the input cram is removed (as the file is remote)
-    output:
-        os.path.join(work_dir, "pathSTR_LongTR/{build}/{sample}.vcf.gz"),
-    log:
-        os.path.join(work_dir, "logs/pathSTR_LongTR/{build}/{sample}.log"),
-    params:
-        cram=get_path,
-        ref=get_ref,
-        sample=lambda wildcards: {wildcards.sample},
-        sex=get_sex,
-        targets=get_targets_longtr,
-        binary="~/anaconda3/envs/longtr/bin/LongTR"
-    shell:
-        """{params.binary} \
-        --bams {params.cram} \
-        --fasta {params.ref} \
-        --regions {params.targets} \
-        --bam-samps {params.sample} \
-        --bam-libs lib1 \
-        --tr-vcf {output} \
-        --min-mean-qual -1 2> {log}
         """
 
 
@@ -288,16 +229,15 @@ rule strdust_unphased_random_repeats:
     params:
         cram=get_path,
         ref=get_ref,
-        targets="/home/wdecoster/pathSTR-1000G/data/random-simple-repeats.bed",
+        targets=os.path.join(repo_dir, "data/random-simple-repeats.bed"),
         binary=strdust,
     conda:
-        "/home/AD/wdecoster/anaconda3/envs/samtools"
+        os.path.join(repo_dir, "envs/samtools.yml")
     shell:
-        """RUST_LOG=debug {params.binary} \
+        """RUST_LOG=info {params.binary} \
         -R {params.targets} \
         --support 2 \
-        --unphased \
-        --find-outliers \
+        --unphased ward \
         --somatic \
         --threads 1 \
         {params.ref} \
@@ -319,13 +259,12 @@ rule strdust_unphased_extra_repeats:
         targets=config["extra"],
         binary=strdust,
     conda:
-        "/home/AD/wdecoster/anaconda3/envs/samtools"
+        os.path.join(repo_dir, "envs/samtools.yml")
     shell:
-        """RUST_LOG=debug {params.binary} \
+        """RUST_LOG=info {params.binary} \
         -R {params.targets} \
         --support 2 \
-        --unphased \
-        --find-outliers \
+        --unphased ward \
         --somatic \
         --threads 1 \
         {params.ref} \
@@ -342,7 +281,7 @@ rule cramino:
     params:
         cram=get_path,
         ref=get_ref,
-        binary="/home/AD/wdecoster/repositories/cramino/target/release/cramino",
+        binary=cramino,
     shell:
         "{params.binary} --karyotype --reference {params.ref} {params.cram} > {output} 2> {log}"
 
@@ -356,11 +295,11 @@ rule cramino_gather:
     output:
         os.path.join(work_dir, "cramino/hg38/cramino_all.tsv"),
     log:
-        "logs/cramino_gather.log",
+        os.path.join(work_dir, "logs/cramino_gather.log"),
     conda:
-        os.path.join(work_dir, "envs/pandas_plotly.yml")
+        os.path.join(repo_dir, "envs/pandas_plotly.yml")
     params:
-        script=os.path.join(work_dir, "scripts/cramino_gather.py"),
+        script=os.path.join(repo_dir, "scripts/cramino_gather.py"),
     shell:
         "python {params.script} -i {input} -o {output} 2> {log}"
 
@@ -371,12 +310,12 @@ rule plot_length_vs_yield:
     output:
         os.path.join(work_dir, "plots/yield_vs_length.html"),
     log:
-        "logs/yield_vs_length.log",
+        os.path.join(work_dir, "logs/yield_vs_length.log"),
     conda:
-        os.path.join(work_dir, "envs/pandas_plotly.yml")
+        os.path.join(repo_dir, "envs/pandas_plotly.yml")
     params:
-        script=os.path.join(work_dir, "scripts/yield_vs_length.py"),
-        sample_info=os.path.join(work_dir, "data/pathSTR_samples.tsv"),
+        script=os.path.join(repo_dir, "scripts/yield_vs_length.py"),
+        sample_info=sample_table,
     shell:
         "python {params.script} -i {input} -s {params.sample_info} -o {output} 2> {log}"
 
@@ -395,11 +334,11 @@ rule copy_good_samples:
             work_dir, "pathSTR_{genotyper}_good_samples/{build}/good_samples.txt"
         ),
     log:
-        "logs/copy_good_samples_{genotyper}_{build}.log",
+        os.path.join(work_dir, "logs/copy_good_samples_{genotyper}_{build}.log"),
     conda:
-        os.path.join(work_dir, "envs/pandas_plotly.yml")
+        os.path.join(repo_dir, "envs/pandas_plotly.yml")
     params:
-        script=os.path.join(work_dir, "scripts/copy_good_samples.py"),
+        script=os.path.join(repo_dir, "scripts/copy_good_samples.py"),
     shell:
         "work_dir=$(dirname {output}) ; python {params.script} -c {input.overview} -v {input.vcfs} -o $work_dir 2> {log}"
 
@@ -413,7 +352,7 @@ rule zip_good_samples:
     output:
         os.path.join(work_dir, "pathSTR_{genotyper}_{build}_good_samples.zip"),
     log:
-        "logs/zip_good_samples_{genotyper}_{build}.log",
+        os.path.join(work_dir, "logs/zip_good_samples_{genotyper}_{build}.log"),
     shell:
         "work_dir=$(dirname {input}) && zip -r -j {output} $work_dir &> {log}"
 
@@ -424,13 +363,13 @@ rule plot_sex_check:
     output:
         os.path.join(work_dir, "plots/sex_check.html"),
     log:
-        "logs/sex_check.log",
+        os.path.join(work_dir, "logs/sex_check.log"),
     params:
-        script=os.path.join(os.path.dirname(workflow.basedir), "scripts/sex_check.py"),
-        sampleinfo=os.path.join(work_dir, "data/pathSTR_samples.tsv"),
+        script=os.path.join(repo_dir, "scripts/sex_check.py"),
+        sampleinfo=sample_table,
         minyield=32,
     conda:
-        os.path.join(work_dir, "envs/pandas_plotly.yml")
+        os.path.join(repo_dir, "envs/pandas_plotly.yml")
     shell:
         """python {params.script} \
         --cramino {input} \

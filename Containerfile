@@ -46,4 +46,6 @@ USER app
 
 EXPOSE 8080
 
-CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--workers", "2", "--preload", "--access-logfile", "-", "app:create_wsgi_app()"]
+# threads: with sync workers a request longer than the 30 s worker timeout is killed,
+# which cut off slow downloads of the VCF archives (tens of MB)
+CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--workers", "2", "--threads", "4", "--preload", "--access-logfile", "-", "app:create_wsgi_app()"]

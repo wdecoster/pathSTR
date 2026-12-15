@@ -1,6 +1,16 @@
 import pandas as pd
 import logging
 
+# The STRchive release the database is built from. Pinned so that the catalog the
+# genotyping workflow uses and the one the web app reads are always the same release.
+# Bump this (and rerun the workflow and the database build) to update STRchive.
+STRCHIVE_VERSION = "v2.30.0"
+
+
+def strchive_url(path, version=STRCHIVE_VERSION):
+    """URL of a file in the STRchive repository at a release tag"""
+    return f"https://raw.githubusercontent.com/dashnowlab/STRchive/{version}/{path}"
+
 
 class Repeats(object):
     def __init__(self, df=None, build=["hg38", "t2t"]):
@@ -35,8 +45,8 @@ class Repeats(object):
         Using the longest motif causes kmer file sizes to explode for genes with long motifs.
         """
         urls = {
-            "hg38": "https://raw.githubusercontent.com/dashnowlab/STRchive/refs/heads/main/data/catalogs/STRchive-disease-loci.hg38.TRGT.bed",
-            "t2t": "https://raw.githubusercontent.com/dashnowlab/STRchive/refs/heads/main/data/catalogs/STRchive-disease-loci.T2T-chm13.TRGT.bed",
+            "hg38": strchive_url("data/catalogs/STRchive-disease-loci.hg38.TRGT.bed"),
+            "t2t": strchive_url("data/catalogs/STRchive-disease-loci.T2T-chm13.TRGT.bed"),
         }
         bed = pd.read_csv(
             urls[build], sep="\t", header=None, names=["chrom", "start", "end", "info"]
@@ -51,7 +61,7 @@ class Repeats(object):
         # download the csv file from STRchive, and join it with the bed file to get the pathogenic_min length column
         bed = bed.join(
             pd.read_json(
-                "https://raw.githubusercontent.com/dashnowlab/STRchive/refs/heads/main/data/STRchive-loci.json").set_index("id")[["pathogenic_min"]],
+                strchive_url("data/STRchive-loci.json")).set_index("id")[["pathogenic_min"]],
             on="id",
         )
 
@@ -103,17 +113,8 @@ class Repeats(object):
         return lengths[0]
 
     def strchive_version(self):
-        """get the latest release from https://github.com/dashnowlab/STRchive"""
-        import requests
-
-        url = "https://api.github.com/repos/dashnowlab/STRchive/releases/latest"
-        try:
-            response = requests.get(url, timeout=10)
-            response.raise_for_status()
-            return response.json()["tag_name"]
-        except (requests.RequestException, ValueError, KeyError) as e:
-            logging.warning(f"Could not determine the STRchive version: {e}")
-            return "unknown"
+        """The STRchive release the repeat catalog was read from"""
+        return STRCHIVE_VERSION
 
     def query(self, dataset, gene, column):
         """

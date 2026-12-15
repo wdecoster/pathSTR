@@ -16,6 +16,7 @@ from dash import Dash, html, dcc, dash_table
 from dash.dependencies import Input, Output, State
 import dash_bootstrap_components as dbc
 import dash_bio as dashbio
+from flask import abort, send_from_directory
 
 import pathSTR.parse_input as parse
 from pathSTR.repeats import Repeats
@@ -42,6 +43,35 @@ def normalize_base_path(path):
     """'/sub', 'sub/' or '/sub/' -> '/sub/'; empty or None -> '/'"""
     path = (path or "").strip("/")
     return f"/{path}/" if path else "/"
+
+
+def vcf_archive_name(dataset):
+    """File name of the zip archive with the VCFs of a dataset, e.g. STRdust_hg38"""
+    return f"pathSTR_{dataset}_good_samples.zip"
+
+
+def register_vcf_downloads(server, base_path, download_dir, datasets):
+    """Serve the per-dataset zip archives of VCFs from download_dir at <base>downloads/<dataset>.zip.
+
+    The archives are tens of MB: a plain route streams them from disk, where a Dash
+    callback would base64-encode the whole file into a JSON response (slow, memory hungry,
+    and long enough to hit the gunicorn worker timeout)."""
+
+    @server.route(f"{normalize_base_path(base_path)}downloads/<dataset>.zip")
+    def download_vcfs(dataset):
+        if download_dir is None or dataset not in datasets:
+            abort(404)
+        # send_from_directory refuses paths outside download_dir and 404s on missing files
+        return send_from_directory(
+            os.path.abspath(download_dir), vcf_archive_name(dataset), as_attachment=True
+        )
+
+
+def available_vcf_archives(download_dir, datasets):
+    """The datasets for which a zip archive of VCFs is present"""
+    if download_dir is None:
+        return set()
+    return {d for d in datasets if os.path.isfile(os.path.join(download_dir, vcf_archive_name(d)))}
 
 
 def create_app(args, *, log_to_file=True, base_path=None):
@@ -203,6 +233,15 @@ def create_app(args, *, log_to_file=True, base_path=None):
     # reach a callback; dcc.Upload's max_size is only enforced in the browser.
     app.server.config["MAX_CONTENT_LENGTH"] = MAX_REQUEST_BYTES
     valid_datasets = set(df["dataset"].unique())
+    # zip archives of the cohort VCFs are kept with the database, in <db>/downloads
+    download_dir = os.path.join(args.db, "downloads") if args.db else None
+    register_vcf_downloads(app.server, base_path, download_dir, valid_datasets)
+    downloadable = available_vcf_archives(download_dir, valid_datasets)
+    if download_dir is not None and downloadable != valid_datasets:
+        logging.warning(
+            f"No VCF archive in {download_dir} for {sorted(valid_datasets - downloadable)}: "
+            "the Download VCFs button is hidden for these datasets."
+        )
 
     def get_kmers(dataset, gene):
         """kmer table for (dataset, gene); an empty table with a length column if absent"""
@@ -379,12 +418,6 @@ def create_app(args, *, log_to_file=True, base_path=None):
                                                                     href="https://github.com/wdecoster/STRdust",
                                                                     target="_blank",
                                                                 ),
-                                                                " and ",
-                                                                html.A(
-                                                                    "LongTR",
-                                                                    href="https://github.com/gymrek-lab/LongTR",
-                                                                    target="_blank",
-                                                                ),
                                                                 " from samples of the 1000 Genomes project, sequenced on the Oxford Nanopore Technologies PromethION. "
                                                                 "Please let me know if you know a suitable dataset of control individuals to add, for which long read alignments are available online. ",
                                                                 "If this resource is useful to you, please cite our ",
@@ -419,7 +452,7 @@ def create_app(args, *, log_to_file=True, base_path=None):
                                                         ),
                                                         html.P(
                                                             [
-                                                                "You can upload your own VCF.gz file(s) (genotyped with STRdust or LongTR) to show alongside the 1000 Genomes data for comparison. Uploaded files are only processed in memory and not stored on the server. Uploading data is currently limited to 100kb files, please let me know if more would be required. For genotyping with STRdust, use the --pathogenic flag. Note that as the app cannot figure out the sex of your individuals, males will show two alleles on haploid chromosomes. This is corrected for samples in the 1000 Genomes cohort. "
+                                                                "You can upload your own VCF.gz file(s) (genotyped with STRdust) to show alongside the 1000 Genomes data for comparison. Uploaded files are only processed in memory and not stored on the server. Uploading data is currently limited to 100kb files, please let me know if more would be required. For genotyping with STRdust, use the --pathogenic flag. Note that as the app cannot figure out the sex of your individuals, males will show two alleles on haploid chromosomes. This is corrected for samples in the 1000 Genomes cohort. "
                                                                 "The repeat coordinates and motifs used in this app are obtained from ",
                                                                 html.A(
                                                                     "STRchive",
@@ -592,13 +625,14 @@ def create_app(args, *, log_to_file=True, base_path=None):
                                                         id="btn",
                                                         className="btn btn-primary btn-lg",
                                                     ),
-                                                    html.Button(
+                                                    # a plain link: the browser downloads the archive directly
+                                                    html.A(
                                                         "Download VCFs",
                                                         id="download-zip-button",
                                                         className="btn btn-success btn-lg mx-3",
+                                                        download="",
                                                     ),
                                                     dcc.Download(id="download"),
-                                                    dcc.Download(id="download-zip"),
                                                 ],
                                                 width=6,
                                             ),
@@ -1785,19 +1819,15 @@ def create_app(args, *, log_to_file=True, base_path=None):
         }
 
     @app.callback(
-        Output("download-zip", "data"),
-        [Input("download-zip-button", "n_clicks"), State("dropdown-dataset", "value")],
-        prevent_initial_call=True,
+        Output("download-zip-button", "href"),
+        Output("download-zip-button", "style"),
+        Input("dropdown-dataset", "value"),
     )
-    def download_zip(n_clicks, dataset):
-        if dataset not in valid_datasets:
-            return dash.no_update
-        caller, build = dataset.split("_")
-        file = f"pathSTR_{caller}_{build}_good_samples.zip"
-        if not os.path.exists(file):
-            logging.error(f"Attempting to download but {file} does not exist")
-        else:
-            return dcc.send_file(f"pathSTR_{caller}_{build}_good_samples.zip")
+    def update_download_link(dataset):
+        """Point the Download VCFs button at the archive of the selected dataset, hidden if absent"""
+        if dataset not in downloadable:
+            return None, {"display": "none"}
+        return app.get_relative_path(f"/downloads/{dataset}.zip"), {}
 
     @app.callback(
         Output("user-data-table", "data"),
