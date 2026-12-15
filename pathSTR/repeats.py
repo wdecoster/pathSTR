@@ -12,8 +12,15 @@ def strchive_url(path, version=STRCHIVE_VERSION):
     return f"https://raw.githubusercontent.com/dashnowlab/STRchive/{version}/{path}"
 
 
+# The builds of the cohort datasets, and those only used to look up loci of uploaded VCFs.
+# Uploads against a lookup build are compared with the cohort of COMPARED_WITH[build].
+COHORT_BUILDS = ["hg38", "t2t"]
+LOOKUP_BUILDS = ["hg19"]
+COMPARED_WITH = {"hg19": "hg38"}
+
+
 class Repeats(object):
-    def __init__(self, df=None, build=["hg38", "t2t"]):
+    def __init__(self, df=None, build=COHORT_BUILDS + LOOKUP_BUILDS):
         if df is not None:
             self.df = df
         else:
@@ -47,6 +54,7 @@ class Repeats(object):
         urls = {
             "hg38": strchive_url("data/catalogs/STRchive-disease-loci.hg38.TRGT.bed"),
             "t2t": strchive_url("data/catalogs/STRchive-disease-loci.T2T-chm13.TRGT.bed"),
+            "hg19": strchive_url("data/catalogs/STRchive-disease-loci.hg19.TRGT.bed"),
         }
         bed = pd.read_csv(
             urls[build], sep="\t", header=None, names=["chrom", "start", "end", "info"]
@@ -133,6 +141,22 @@ class Repeats(object):
             raise KeyError(
                 f"No repeat entry for build={build}, gene={gene}"
             ) from e
+
+    def builds(self):
+        return set(self.df["build"])
+
+    def comparable_genes(self, build, other):
+        """Genes with the same reference interval length and motifs in both builds, so that
+        allele lengths and differences from the reference compare between them."""
+        cols = ["name", "reflen", "motifs"]
+        a = self.df.loc[self.df["build"] == build, cols].set_index("name")
+        b = self.df.loc[self.df["build"] == other, cols].set_index("name")
+        shared = a.index.intersection(b.index)
+        return {
+            g for g in shared
+            if a.at[g, "reflen"] == b.at[g, "reflen"]
+            and list(a.at[g, "motifs"]) == list(b.at[g, "motifs"])
+        }
 
     def motif_length(self, gene, dataset=None, build=None):
         if not build and not dataset:

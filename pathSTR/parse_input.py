@@ -9,6 +9,8 @@ import zlib
 from cyvcf2 import VCF
 import numpy as np
 from .rle import rle
+from .genome_builds import BUILD_NAMES, BuildError, detect_build, header_contigs
+from .repeats import COMPARED_WITH
 import logging
 
 
@@ -78,16 +80,20 @@ def parse_input(vcf_fofn, sample_info, repeats):
     return df
 
 
-def parse_vcf(vcf, build, caller, repeats, name=None):
+def parse_vcf(vcf, build, caller, repeats, name=None, dataset=None):
     """
     Parse a VCF file and return a list of calls
     The chromosome and position are used to get the gene from the repeats object
     If necessary, the chromosome is prefixed with "chr"
     Positions are matched exactly, so the bed file for genotyping should be the same as the one used for the repeats object here
+    The calls are labelled with dataset, by default <caller>_<build>; an upload against
+    another build than the cohort's (hg19) is labelled with the dataset it is compared with.
 
     This function expects that the VCF contains only one sample
     """
     caller_ = caller.lower()
+    if dataset is None:
+        dataset = f"{caller}_{build}"
     calls = []
     skipped = 0
     if name is None:
@@ -163,7 +169,7 @@ def parse_vcf(vcf, build, caller, repeats, name=None):
                 ref_diff[0] if ref_diff[0] > -2147483648 else np.nan,
                 sequences[0],
                 support[0],
-                f"{caller}_{build}",
+                dataset,
             )
         )
         calls.append(
@@ -176,7 +182,7 @@ def parse_vcf(vcf, build, caller, repeats, name=None):
                 ref_diff[1] if ref_diff[1] > -2147483648 else np.nan,
                 sequences[1],
                 support[1],
-                f"{caller}_{build}",
+                dataset,
             )
         )
     if skipped:
@@ -219,6 +225,42 @@ class UploadError(ValueError):
     pass
 
 
+class UploadBuildError(Exception):
+    """The upload's reference genome cannot be compared with the selected dataset.
+    The message is meant for the user."""
+
+
+def vcf_header_text(data):
+    """The meta-information lines of an uncompressed VCF, as text"""
+    end = data.find(b"\n#CHROM")
+    return data[: end if end != -1 else len(data)].decode("utf-8", errors="replace")
+
+
+def resolve_upload_build(contigs, dataset, available_builds):
+    """The build to look up the loci of an uploaded VCF in, for comparison with dataset.
+
+    The build is recognised from the header's contig lengths; without them, the uploaded
+    file is assumed to match the dataset. A VCF of a lookup-only build (hg19) is compared
+    with the cohort of COMPARED_WITH[build]. Raises UploadBuildError otherwise."""
+    caller, dataset_build = dataset.split("_")
+    try:
+        detected = detect_build(contigs)
+    except BuildError as e:
+        raise UploadBuildError(str(e)) from e
+    if detected is None or detected == dataset_build:
+        return dataset_build
+    compared_with = COMPARED_WITH.get(detected, detected)
+    if compared_with == dataset_build:
+        if detected not in available_builds:
+            raise UploadBuildError(
+                f"VCFs from {BUILD_NAMES[detected]} are not supported by this version of the database"
+            )
+        return detected
+    raise UploadBuildError(
+        f"the VCF is from {BUILD_NAMES[detected]}: select the {caller}_{compared_with} dataset to compare it"
+    )
+
+
 def decode_upload(contents):
     """Decode a Dash upload (data URL with base64 payload) into uncompressed VCF bytes.
     Raises UploadError on malformed, oversized or over-expanding content."""
@@ -244,7 +286,7 @@ def decode_upload(contents):
     return decoded
 
 
-def parse_vcf_bytes(data, build, caller, repeats, name):
+def parse_vcf_bytes(data, build, caller, repeats, name, dataset=None):
     """Parse an in-memory (uncompressed) VCF without writing it to disk.
     The bytes go into an anonymous in-memory file (memfd, Linux) that cyvcf2 opens by its
     /proc path. A pipe does not work: cyvcf2 holds the GIL while blocked on the read, so a
@@ -253,7 +295,7 @@ def parse_vcf_bytes(data, build, caller, repeats, name):
     try:
         with os.fdopen(os.dup(fd), "wb") as f:
             f.write(data)
-        return parse_vcf(f"/proc/self/fd/{fd}", build, caller, repeats, name=name)
+        return parse_vcf(f"/proc/self/fd/{fd}", build, caller, repeats, name=name, dataset=dataset)
     finally:
         os.close(fd)
 
@@ -264,18 +306,39 @@ def parse_uploaded_vcf(contents, uploaded_filename, repeats, build, caller):
     :param contents: contents of the uploaded file
     :param uploaded_filename: name of the uploaded file
     :param repeats: repeats object
+    :param build, caller: of the selected dataset the upload is compared with
 
     This function expects that the VCF contains only one sample
     The file is expected to be a VCF or a gzipped VCF. It is decoded from base64 and decompressed
     with a size cap, and kept in memory, never written to disk (the app promises users that
     uploads are not stored).
+
+    The reference genome of the upload is recognised from its header. Raises UploadBuildError,
+    with a message for the user, if it cannot be compared with the selected dataset. When it
+    is compared across builds (hg19 with hg38), loci whose reference interval differs between
+    the builds are left out; df.attrs["note"] then says so.
     """
+    dataset = f"{caller}_{build}"
+    note = None
     try:
         logging.info(f"Decoding {uploaded_filename!r}")
         decoded = decode_upload(contents)
         name = str(uploaded_filename).replace(".vcf", "").replace(".gz", "")
-        calls = parse_vcf_bytes(decoded, build, caller, repeats, name=name)
+        vcf_build = resolve_upload_build(
+            header_contigs(vcf_header_text(decoded)), dataset, repeats.builds()
+        )
+        calls = parse_vcf_bytes(decoded, vcf_build, caller, repeats, name=name, dataset=dataset)
+        if vcf_build != build:
+            comparable = repeats.comparable_genes(vcf_build, build)
+            left_out = sorted({c[1] for c in calls} - comparable)
+            calls = [c for c in calls if c[1] in comparable]
+            note = f"{uploaded_filename}: {BUILD_NAMES[vcf_build]} VCF, compared with the {build} cohort"
+            if left_out:
+                note += f" (left out, as the locus differs between the builds: {', '.join(left_out)})"
         logging.info(f"Parsed {uploaded_filename!r}")
+    except UploadBuildError as e:
+        logging.warning(f"Rejected upload {uploaded_filename}: {e}")
+        raise
     except UploadError as e:
         logging.warning(f"Rejected upload {uploaded_filename}: {e}")
         return None
@@ -320,6 +383,7 @@ def parse_uploaded_vcf(contents, uploaded_filename, repeats, build, caller):
         df["Group"] = "Uploaded"
         df["Superpopulation"] = "Uploaded"
         df["Sex"] = "Uploaded"
+        df.attrs["note"] = note
         return df
 
 
