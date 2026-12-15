@@ -379,12 +379,6 @@ def create_app(args, *, log_to_file=True, base_path=None):
                                                                     href="https://github.com/wdecoster/STRdust",
                                                                     target="_blank",
                                                                 ),
-                                                                " and ",
-                                                                html.A(
-                                                                    "LongTR",
-                                                                    href="https://github.com/gymrek-lab/LongTR",
-                                                                    target="_blank",
-                                                                ),
                                                                 " from samples of the 1000 Genomes project, sequenced on the Oxford Nanopore Technologies PromethION. "
                                                                 "Please let me know if you know a suitable dataset of control individuals to add, for which long read alignments are available online. ",
                                                                 "If this resource is useful to you, please cite our ",
@@ -419,7 +413,7 @@ def create_app(args, *, log_to_file=True, base_path=None):
                                                         ),
                                                         html.P(
                                                             [
-                                                                "You can upload your own VCF.gz file(s) (genotyped with STRdust or LongTR) to show alongside the 1000 Genomes data for comparison. Uploaded files are only processed in memory and not stored on the server. Uploading data is currently limited to 100kb files, please let me know if more would be required. For genotyping with STRdust, use the --pathogenic flag. Note that as the app cannot figure out the sex of your individuals, males will show two alleles on haploid chromosomes. This is corrected for samples in the 1000 Genomes cohort. "
+                                                                "You can upload your own VCF.gz file(s) (genotyped with STRdust) to show alongside the 1000 Genomes data for comparison. Uploaded files are only processed in memory and not stored on the server. Uploading data is currently limited to 100kb files, please let me know if more would be required. For genotyping with STRdust, use the --pathogenic flag. Note that as the app cannot figure out the sex of your individuals, males will show two alleles on haploid chromosomes. This is corrected for samples in the 1000 Genomes cohort. "
                                                                 "The repeat coordinates and motifs used in this app are obtained from ",
                                                                 html.A(
                                                                     "STRchive",
