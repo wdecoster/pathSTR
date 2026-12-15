@@ -133,5 +133,24 @@ class Hg19UploadTests(unittest.TestCase):
             parse.parse_uploaded_vcf(self.upload, "HG00096.vcf.gz", self.repeats, "t2t", "STRdust")
 
 
+
+class RejectedUploadsMessageTests(unittest.TestCase):
+    def test_single_file(self):
+        import app
+        self.assertEqual(
+            app.rejected_uploads_message([("a.vcf.gz", "the VCF is from T2T-CHM13")], 1),
+            "Could not use a.vcf.gz: the VCF is from T2T-CHM13.",
+        )
+
+    def test_every_rejected_file_is_named(self):
+        import app
+        message = app.rejected_uploads_message(
+            [("a.vcf.gz", "from hg19/GRCh37"), ("c.vcf.gz", "from hg38/GRCh38")], 3
+        )
+        self.assertTrue(message.startswith("Could not use 2 of 3 files, so nothing was uploaded."))
+        self.assertIn("a.vcf.gz: from hg19/GRCh37", message)
+        self.assertIn("c.vcf.gz: from hg38/GRCh38", message)
+
+
 if __name__ == "__main__":
     unittest.main()

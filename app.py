@@ -74,6 +74,15 @@ def available_vcf_archives(download_dir, datasets):
     return {d for d in datasets if os.path.isfile(os.path.join(download_dir, vcf_archive_name(d)))}
 
 
+def rejected_uploads_message(rejected, n_files):
+    """Status message for an upload with files that cannot be compared with the selected dataset.
+    rejected: (filename, reason) for every such file, so all are named at once."""
+    reasons = "; ".join(f"{filename}: {reason}" for filename, reason in rejected)
+    if n_files == 1:
+        return f"Could not use {reasons}."
+    return f"Could not use {len(rejected)} of {n_files} files, so nothing was uploaded. {reasons}."
+
+
 def create_app(args, *, log_to_file=True, base_path=None):
     # Hardcoded exclusion: genes that cause issues with kmer file size/memory
     EXCLUDED_GENES_KMER = {"MUC1", "PLIN4"}
@@ -1274,12 +1283,18 @@ def create_app(args, *, log_to_file=True, base_path=None):
                     f"Too many files: please upload at most {MAX_UPLOAD_FILES} files at once.",
                 )
             caller, build = dataset.split("_")
-            dfs = []
+            dfs, rejected = [], []
             for content, filename in zip(list_of_contents, list_of_filenames):
                 try:
                     dfs.append(parse.parse_uploaded_vcf(content, filename, repeats, build, caller))
                 except parse.UploadBuildError as e:
-                    return pd.DataFrame(()).to_dict("records"), f"Could not use {filename}: {e}."
+                    rejected.append((filename, str(e)))
+            if rejected:
+                # all or nothing: a partial upload would quietly compare fewer samples than chosen
+                return (
+                    pd.DataFrame(()).to_dict("records"),
+                    rejected_uploads_message(rejected, len(list_of_contents)),
+                )
             for df, filename in zip(dfs, list_of_filenames):
                 if df is None:
                     logging.warning(
