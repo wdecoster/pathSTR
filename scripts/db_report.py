@@ -78,6 +78,15 @@ if old is not None:
     print("loci added:", sorted(new_genes - old_genes))
     print("loci removed:", sorted(old_genes - new_genes))
 
+print("\n== samples missing loci")
+per_sample = new.groupby(["dataset", "sample"])["gene"].nunique()
+expected_loci = new_rep[new_rep["build"] == "hg38"]["name"].nunique()
+short = per_sample[per_sample < expected_loci]
+print(f"{len(short)} sample(s) with fewer than {expected_loci} loci")
+if len(short):
+    print(short.sort_values().head(20).to_string())
+    flag(f"{len(short)} sample(s) miss loci, e.g. {', '.join(f'{d}/{s}' for d, s in short.index[:5])}")
+
 print("\n== missing metadata")
 missing = new[["Sex", "Superpopulation"]].isna().sum().to_dict()
 print(missing)

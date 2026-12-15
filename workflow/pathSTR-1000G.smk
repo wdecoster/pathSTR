@@ -250,6 +250,15 @@ rule strdust_unphased:
         {params.ref} \
         {params.cram} 2> {log} \
         | bgzip > {output} 2>> {log}
+        # STRdust skips loci it cannot fetch reads for (e.g. a remote CRAM that does not
+        # respond) and may still exit 0: fail the job so it is retried, unless every locus
+        # of the catalog is in the VCF
+        expected=$(wc -l < {params.targets})
+        found=$(zcat {output} | grep -vc '^#' || true)
+        if [ "$found" -ne "$expected" ]; then
+            echo "Incomplete VCF: $found of $expected loci" >> {log}
+            exit 1
+        fi
         """
 
 
