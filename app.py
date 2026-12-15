@@ -74,6 +74,15 @@ def available_vcf_archives(download_dir, datasets):
     return {d for d in datasets if os.path.isfile(os.path.join(download_dir, vcf_archive_name(d)))}
 
 
+def rejected_uploads_message(rejected, n_files):
+    """Status message for an upload with files that cannot be compared with the selected dataset.
+    rejected: (filename, reason) for every such file, so all are named at once."""
+    reasons = "; ".join(f"{filename}: {reason}" for filename, reason in rejected)
+    if n_files == 1:
+        return f"Could not use {reasons}."
+    return f"Could not use {len(rejected)} of {n_files} files, so nothing was uploaded. {reasons}."
+
+
 def create_app(args, *, log_to_file=True, base_path=None):
     # Hardcoded exclusion: genes that cause issues with kmer file size/memory
     EXCLUDED_GENES_KMER = {"MUC1", "PLIN4"}
@@ -452,7 +461,7 @@ def create_app(args, *, log_to_file=True, base_path=None):
                                                         ),
                                                         html.P(
                                                             [
-                                                                "You can upload your own VCF.gz file(s) (genotyped with STRdust) to show alongside the 1000 Genomes data for comparison. Uploaded files are only processed in memory and not stored on the server. Uploading data is currently limited to 100kb files, please let me know if more would be required. For genotyping with STRdust, use the --pathogenic flag. Note that as the app cannot figure out the sex of your individuals, males will show two alleles on haploid chromosomes. This is corrected for samples in the 1000 Genomes cohort. "
+                                                                "You can upload your own VCF.gz file(s) (genotyped with STRdust) to show alongside the 1000 Genomes data for comparison. The reference genome of an uploaded VCF is recognised from its header: VCFs from hg19/GRCh37 are compared with the hg38 cohort. Uploaded files are only processed in memory and not stored on the server. Uploading data is currently limited to 100kb files, please let me know if more would be required. For genotyping with STRdust, use the --pathogenic flag. Note that as the app cannot figure out the sex of your individuals, males will show two alleles on haploid chromosomes. This is corrected for samples in the 1000 Genomes cohort. "
                                                                 "The repeat coordinates and motifs used in this app are obtained from ",
                                                                 html.A(
                                                                     "STRchive",
@@ -1274,12 +1283,18 @@ def create_app(args, *, log_to_file=True, base_path=None):
                     f"Too many files: please upload at most {MAX_UPLOAD_FILES} files at once.",
                 )
             caller, build = dataset.split("_")
-            dfs = [
-                parse.parse_uploaded_vcf(content, filename, repeats, build, caller)
-                for (content, filename, _) in zip(
-                    list_of_contents, list_of_filenames, list_of_dates
+            dfs, rejected = [], []
+            for content, filename in zip(list_of_contents, list_of_filenames):
+                try:
+                    dfs.append(parse.parse_uploaded_vcf(content, filename, repeats, build, caller))
+                except parse.UploadBuildError as e:
+                    rejected.append((filename, str(e)))
+            if rejected:
+                # all or nothing: a partial upload would quietly compare fewer samples than chosen
+                return (
+                    pd.DataFrame(()).to_dict("records"),
+                    rejected_uploads_message(rejected, len(list_of_contents)),
                 )
-            ]
             for df, filename in zip(dfs, list_of_filenames):
                 if df is None:
                     logging.warning(
@@ -1295,6 +1310,7 @@ def create_app(args, *, log_to_file=True, base_path=None):
             names = unique_sample_names(
                 [udf["sample"].iloc[0] for udf in dfs], cohort_samples
             )
+            notes = [udf.attrs.get("note") for udf in dfs if udf.attrs.get("note")]
             dfs = [udf.assign(sample=name) for udf, name in zip(dfs, names)]
             uploaded_df = pd.concat(dfs, ignore_index=True)
             if uploaded_df["sequence"].dropna().str.len().sum() > MAX_UPLOADED_SEQUENCE:
@@ -1303,7 +1319,11 @@ def create_app(args, *, log_to_file=True, base_path=None):
                     "The uploaded files contain too much repeat sequence; please upload fewer files at once.",
                 )
             plural = "s" if len(dfs) > 1 else ""
-            return uploaded_df.to_dict("records"), f"Uploaded {len(dfs)} file{plural}"
+            status = f"Uploaded {len(dfs)} file{plural}"
+            if notes:
+                # one line per note below the status
+                status = [status] + [part for note in notes for part in (html.Br(), note)]
+            return uploaded_df.to_dict("records"), status
         else:
             return pd.DataFrame(()).to_dict("records"), ""
 
