@@ -130,14 +130,6 @@ def get_path(wildcards):
     return samples.loc[wildcards.sample, f"{wildcards.build}_path"]
 
 
-def get_haploid_chroms(wildcards):
-    if samples.loc[wildcards.sample, "Sex"] == "female":
-        # all chromosomes are diploid, argument should not be used
-        return ""
-    else:
-        return "--haploid chrX,chrY"
-
-
 def get_vcfs(wildcards):
     return [
         os.path.join(
@@ -193,6 +185,7 @@ rule extra_repeats:
 
 # STRdust >= 1.0 requires a clustering strategy for --unphased; ward is the general choice
 # and the behaviour of the earlier default. Outlier reads are reported without --find-outliers.
+# --haploid infer decides from the chrX and chrY depth whether these are haploid in the sample.
 rule strdust_unphased:
     output:
         os.path.join(work_dir, "pathSTR_STRdust/{build}/{sample}.vcf.gz"),
@@ -203,7 +196,6 @@ rule strdust_unphased:
         ref=get_ref,
         targets=get_targets,
         binary=strdust,
-        haploid_chroms=get_haploid_chroms,
     conda:
         os.path.join(repo_dir, "envs/samtools.yml")
     shell:
@@ -211,7 +203,7 @@ rule strdust_unphased:
         -R {params.targets} \
         --support 2 \
         --unphased ward \
-        {params.haploid_chroms} \
+        --haploid infer \
         --somatic \
         {params.ref} \
         {params.cram} 2> {log} \
