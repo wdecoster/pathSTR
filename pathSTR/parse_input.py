@@ -139,7 +139,17 @@ def parse_vcf(vcf, build, caller, repeats, name=None):
             support = (f"total:{v.format('DP')[0][0]}", f"total:{v.format('DP')[0][0]}")
         else:
             raise ValueError("Unexpected caller")
-        sequences = parse_alts(v.ALT, v.genotypes[0])
+        genotype = v.genotypes[0]  # cyvcf2: allele indices followed by the phased flag
+        if len(genotype) == 2:
+            # Haploid call (STRdust >= 1.x with --haploid, e.g. chrX/chrY in males): one GT
+            # allele and one value per FORMAT field. Older STRdust wrote these as a duplicated
+            # diploid call, which the rest of the app expects (males on chrX are deduplicated
+            # in parse_input), so the haploid allele is duplicated here to keep that contract.
+            genotype = [genotype[0], genotype[0], genotype[1]]
+            full_lengths = [full_lengths[0], full_lengths[0]]
+            ref_diff = [ref_diff[0], ref_diff[0]]
+            support = [support[0], support[0]]
+        sequences = parse_alts(v.ALT, genotype)
         # missing genotypes end up as -2147483648 for FRB and RB.
         # that is odd and problematic, so I replace them with np.nan
         # I don't know if that is only the case for STRdust, or if it is a general issue
