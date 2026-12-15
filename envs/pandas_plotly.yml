@@ -2,41 +2,6 @@ name: pandas_plotly
 channels:
   - conda-forge
 dependencies:
-  - _libgcc_mutex=0.1=conda_forge
-  - _openmp_mutex=4.5=2_gnu
-  - bzip2=1.0.8=hda65f42_8
-  - ca-certificates=2025.8.3=hbd8a1cb_0
-  - ld_impl_linux-64=2.44=ha97dd6f_2
-  - libblas=3.9.0=36_h4a7cf45_openblas
-  - libcblas=3.9.0=36_h0358290_openblas
-  - libexpat=2.7.1=hecca717_0
-  - libffi=3.4.6=h2dba641_1
-  - libgcc=15.1.0=h767d61c_5
-  - libgfortran=15.1.0=h69a702a_5
-  - libgfortran5=15.1.0=hcea5267_5
-  - libgomp=15.1.0=h767d61c_5
-  - liblapack=3.9.0=36_h47877c9_openblas
-  - liblzma=5.8.1=hb9d3cd8_2
-  - libmpdec=4.0.0=hb9d3cd8_0
-  - libopenblas=0.3.30=pthreads_h94d23a6_2
-  - libsqlite=3.50.4=h0c1763c_0
-  - libstdcxx=15.1.0=h8f9b012_5
-  - libuuid=2.41.2=he9a06e4_0
-  - libzlib=1.3.1=hb9d3cd8_2
-  - narwhals=2.6.0=pyhcf101f3_0
-  - ncurses=6.5=h2d0b736_3
-  - numpy=2.3.3=py313hf6604e3_0
-  - openssl=3.5.4=h26f9b46_0
-  - packaging=25.0=pyh29332c3_1
-  - pandas=2.3.3=py313h08cd8bf_1
-  - pip=25.2=pyh145f28c_0
-  - plotly=6.3.1=pyhd8ed1ab_0
-  - python=3.13.7=h2b335a9_100_cp313
-  - python-dateutil=2.9.0.post0=pyhe01879c_2
-  - python-tzdata=2025.2=pyhd8ed1ab_0
-  - python_abi=3.13=8_cp313
-  - pytz=2025.2=pyhd8ed1ab_0
-  - readline=8.2=h8c095d6_2
-  - six=1.17.0=pyhe01879c_1
-  - tk=8.6.13=noxft_hd72426e_102
-  - tzdata=2025b=h78e105d_0
+  - python=3.13
+  - pandas=2.3.3
+  - plotly=6.3.1
