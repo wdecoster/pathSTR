@@ -1,3 +1,4 @@
+import datetime
 import os
 import sys
 import pandas as pd
@@ -11,14 +12,26 @@ from pathSTR.repeats import STRCHIVE_VERSION, strchive_url
 # setting up paths, all can be overridden with --config key=value
 # work_dir receives all outputs (VCFs, cramino, plots, zip archives)
 work_dir = config.get("work_dir", f"/home/AD/wdecoster/pathSTR_work_STRchive-{STRCHIVE_VERSION}/")
-strdust = config.get("strdust", "/home/AD/wdecoster/bin/STRdust-v1.7.0/STRdust")
+strdust = config.get("strdust", "/home/AD/wdecoster/bin/STRdust-v1.7.1/STRdust")
 cramino = config.get("cramino", "/home/AD/wdecoster/bin/cramino-v2.0.0/cramino")
-# date suffix of the Gustafson sample lists in data/, see README for how to regenerate them
-gustafson_list_date = config.get("gustafson_list_date", "20261215")
+# uv runs the web app's locked environment, used to build the database
+uv = config.get("uv", "/home/AD/wdecoster/envs/uv/bin/uv")
+# optional: a previous database to compare the new one with in db_report.txt
+previous_db = config.get("previous_db", "")
 if "extra" not in config:
     config["extra"] = ""
 
-print(f"\nUsing STRchive {STRCHIVE_VERSION}, writing output to {work_dir}\n")
+# Sample lists: data/sample_lists/<date>/, written by the refresh_sample_lists target.
+# By default the most recent refresh is used; --config sample_list_date=YYYYMMDD picks another.
+sample_lists_root = os.path.join(repo_dir, "data/sample_lists")
+sample_list_date = str(config.get("sample_list_date", max(os.listdir(sample_lists_root))))
+sample_lists = os.path.join(sample_lists_root, sample_list_date)
+refresh_date = str(config.get("refresh_date", datetime.date.today().strftime("%Y%m%d")))
+
+print(
+    f"\nUsing STRchive {STRCHIVE_VERSION} and the sample lists of {sample_list_date}, "
+    f"writing output to {work_dir}\n"
+)
 
 ## setting up loci to target from STRchive
 targets = {
@@ -39,7 +52,7 @@ for build, catalog in [("hg38", "hg38"), ("t2t", "T2T-chm13")]:
 
 def vienna():
     df = pd.read_table(
-        os.path.join(repo_dir, "data/all_cram_names_ftp.txt"),
+        os.path.join(sample_lists, "vienna_hg38.txt"),
         header=None,
         names=["filename"],
     )
@@ -55,9 +68,7 @@ def vienna():
 
 def gustafson(build):
     df = pd.read_table(
-        os.path.join(
-            repo_dir, f"data/list-miller-{gustafson_list_date}_{build}.txt"
-        ),
+        os.path.join(sample_lists, f"gustafson_{build}.txt"),
         header=None,
         names=["filename"],
     )
@@ -78,7 +89,7 @@ def gustafson(build):
     return df.drop(columns="filename")
 
 # GUSTAFSON
-# the sample lists are generated using aws s3 ls (see README), and will have to be updated when updating the database
+# the sample lists are written by the refresh_sample_lists target, see README
 samples_vienna = vienna()
 samples_gustafson_hg38 = gustafson("hg38")
 samples_gustafson_t2t = gustafson("chm13")
@@ -112,7 +123,12 @@ print(samples["source"].value_counts().to_string() + "\n")
 
 # written to the repository, as it is used with app.py --sample_info and tracked in git
 sample_table = os.path.join(repo_dir, "data/pathSTR_samples.tsv")
-samples.to_csv(sample_table, sep="\t", index=True)
+# only rewritten when it changes: it is an input of the database, which would otherwise be
+# rebuilt on every run as its modification time changes
+new_table = samples.to_csv(sep="\t", index=True)
+if not os.path.isfile(sample_table) or open(sample_table).read() != new_table:
+    with open(sample_table, "w") as f:
+        f.write(new_table)
 
 
 def get_ref(wildcards):
@@ -168,6 +184,24 @@ rule all:
             build=["hg38", "t2t"],
         ),
         sex_check=os.path.join(work_dir, "plots/sex_check.html"),
+        database=os.path.join(work_dir, "pathSTR_database"),
+        report=os.path.join(work_dir, "db_report.txt"),
+
+
+localrules: refresh_sample_lists
+
+
+rule refresh_sample_lists:
+    # run on its own before a database update: snakemake -s workflow/pathSTR-1000G.smk refresh_sample_lists
+    # writes data/sample_lists/<today>/ (commit it), which the next run then uses
+    output:
+        directory(os.path.join(sample_lists_root, refresh_date)),
+    params:
+        script=os.path.join(repo_dir, "scripts/refresh_sample_lists.py"),
+        previous=sample_lists,
+        igsr=os.path.join(repo_dir, "data/igsr_samples.tsv"),
+    shell:
+        "python {params.script} --outdir {output} --previous {params.previous} --igsr {params.igsr}"
 
 
 rule random_repeats:
@@ -216,6 +250,15 @@ rule strdust_unphased:
         {params.ref} \
         {params.cram} 2> {log} \
         | bgzip > {output} 2>> {log}
+        # STRdust skips loci it cannot fetch reads for (e.g. a remote CRAM that does not
+        # respond) and may still exit 0: fail the job so it is retried, unless every locus
+        # of the catalog is in the VCF
+        expected=$(wc -l < {params.targets})
+        found=$(zcat {output} | grep -vc '^#' || true)
+        if [ "$found" -ne "$expected" ]; then
+            echo "Incomplete VCF: $found of $expected loci" >> {log}
+            exit 1
+        fi
         """
 
 
@@ -355,6 +398,62 @@ rule zip_good_samples:
         os.path.join(work_dir, "logs/zip_good_samples_{genotyper}_{build}.log"),
     shell:
         "work_dir=$(dirname {input}) && zip -r -j {output} $work_dir &> {log}"
+
+
+rule fofn:
+    input:
+        expand(
+            os.path.join(work_dir, "pathSTR_STRdust_good_samples/{build}/good_samples.txt"),
+            build=["hg38", "t2t"],
+        ),
+    output:
+        os.path.join(work_dir, "genotypes.fofn"),
+    params:
+        script=os.path.join(repo_dir, "scripts/prep_fofn.py"),
+        good_samples=os.path.join(work_dir, "pathSTR_STRdust_good_samples"),
+    shell:
+        """for build in hg38 t2t; do \
+            python {params.script} --vcf_dir {params.good_samples}/$build --caller STRdust --build $build; \
+        done > {output}"""
+
+
+rule database:
+    # built with the web app's locked environment (uv.lock), as served
+    input:
+        fofn=os.path.join(work_dir, "genotypes.fofn"),
+        sample_info=sample_table,
+        archives=expand(
+            os.path.join(work_dir, "pathSTR_STRdust_{build}_good_samples.zip"),
+            build=["hg38", "t2t"],
+        ),
+    output:
+        directory(os.path.join(work_dir, "pathSTR_database")),
+    log:
+        os.path.join(work_dir, "logs/database_creation.log"),
+    params:
+        uv=uv,
+        repo=repo_dir,
+        logdir=os.path.join(work_dir, "logs"),
+    shell:
+        """cd {params.logdir} && \
+        {params.uv} run --frozen --project {params.repo} python {params.repo}/app.py \
+            --vcf {input.fofn} --sample_info {input.sample_info} --save_db {output} --store_only --force \
+            > {log} 2>&1 && \
+        mkdir -p {output}/downloads && cp {input.archives} {output}/downloads/"""
+
+
+rule db_report:
+    input:
+        os.path.join(work_dir, "pathSTR_database"),
+    output:
+        os.path.join(work_dir, "db_report.txt"),
+    params:
+        uv=uv,
+        repo=repo_dir,
+        script=os.path.join(repo_dir, "scripts/db_report.py"),
+        previous=previous_db,
+    shell:
+        "{params.uv} run --frozen --project {params.repo} python -I {params.script} {input} {params.previous} > {output}"
 
 
 rule plot_sex_check:
