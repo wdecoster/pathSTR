@@ -136,6 +136,13 @@ The database, stored as a directory of Parquet files, can then be constructed us
 python app.py --vcf genotypes.fofn --save_db pathSTR_database --sample_info data/pathSTR_samples.tsv --store_only
 ```
 
+For the "Download VCFs" button, copy the zip archives made by the workflow into a `downloads` directory inside the database; the button is hidden for datasets without an archive:
+
+```bash
+mkdir -p pathSTR_database/downloads
+cp pathSTR_STRdust_hg38_good_samples.zip pathSTR_STRdust_t2t_good_samples.zip pathSTR_database/downloads/
+```
+
 The web app is then started with the following command, optionally with --debug to run dash in debug mode (only allowed when serving on localhost).
 
 ```bash
