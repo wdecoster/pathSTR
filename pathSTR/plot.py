@@ -1,6 +1,8 @@
 import sys
 import plotly.express as px
 from pathSTR.count_kmers import parse_kmers
+from pathSTR.segment import base_labels, hover_labels, locus_units, motif_spelling
+from collections import Counter
 from plotly.subplots import make_subplots
 from math import ceil, log10
 import plotly.graph_objects as go
@@ -453,8 +455,11 @@ def kmer_plot_collapsed(
     return fig
 
 
+# share of bases a unit that is not a catalog motif needs to get its own color
+MIN_COLOR_FRACTION = 0.01
+
+
 def kmer_plot_sequence(
-    kmer_df,
     repeat_df,
     selected_gene,
     pathogenic_length=None,
@@ -462,36 +467,21 @@ def kmer_plot_sequence(
     direction="left-to-right",
     publication_ready=False,
     colormap="default",
+    motifs=None,
 ):
     """
-    Create plots of kmers found in the repeat sequences.
-    The mode can be "raw", "collapsed" or "sequence"
-    raw: plot the heatmap of per repeat and per allele kmers - but that is a whole lot of data
-    collapsed: group similar samples together and plot the heatmap with a marginal histogram
-    sequences: plot the sequence of the 10 most frequent kmers in the order that they're found
-    optionally the minimum expansion length can be set to filter out alleles of short repeats
+    Plot the repeat sequence of every allele, base by base, colored by the repeat unit of
+    the tandem run each base is in (see pathSTR.segment). Every run gets its own period, so
+    loci mixing motifs of different lengths (e.g. GOLGA8A, CNBP) are not cut into k-mers of
+    one size. Catalog motifs and units covering at least MIN_COLOR_FRACTION of the bases get
+    a color (at most as many as there are colors, most bases first), the rest is grey.
+    Optionally only alleles with a length within length_range are shown.
 
-    :param kmer_df: the dataframe with the kmer counts
-    :param mode: the mode of the plot, either "raw", "collapsed" or "sequence"
-    :param min_length: the minimum length of the repeat to be included in the plot
-    :param sort_by: the kmer to sort the rows on (only for mode="raw")
+    :param repeat_df: the alleles, with sample, allele, length and sequence columns
+    :param motifs: the catalog motifs of the locus, used to spell units as the catalog does
+    :param length_range: the minimum and maximum length of the alleles to show
+    :param direction: left-to-right or right-to-left
     """
-    if length_range:
-        min_length = length_range[0]
-        max_length = length_range[1]
-        kmer_df = kmer_df[
-            kmer_df["length"].between(min_length, max_length, inclusive="both")
-        ].drop(columns=["length"])
-    else:
-        kmer_df = kmer_df.drop(columns=["length"])
-    # sorting the columns based on their total frequency
-    kmer_frequency_sorted = (
-        kmer_df.sum(axis="index").sort_values(ascending=False).index.to_list()
-    )
-    kmer_df = kmer_df[kmer_frequency_sorted]
-
-    # using only the 10 most frequent kmers by limiting kmer_df to the first 10 columns
-    # assign a color to each kmer
     if colormap == "default":
         colors = [
             "rgb(31, 119, 180)",
@@ -501,7 +491,6 @@ def kmer_plot_sequence(
             "rgb(148, 103, 189)",
             "rgb(140, 86, 75)",
             "rgb(227, 119, 194)",
-            "rgb(127, 127, 127)",
             "rgb(188, 189, 34)",
             "rgb(23, 190, 207)",
         ]
@@ -509,79 +498,68 @@ def kmer_plot_sequence(
         colors = vars(px.colors.qualitative)[colormap]
         if not colors[0].startswith("rgb"):
             colors = [hex_to_rgb(c) for c in colors]
-    kmer_dict = {k: c for k, c in zip(kmer_df.columns[:10], colors)}
-    inverse_dict = {v: k for k, v in kmer_dict.items()}
-    inverse_dict["rgb(128, 128, 128)"] = "other"
+    other_color = "rgb(128, 128, 128)"
 
-    # for the alt sequence of every individual,
-    # plot the order of the 10 most frequent kmers, with others in grey
     if length_range:
         min_length, max_length = length_range
-        repeat_df = (
-            repeat_df[
-                repeat_df["length"].between(min_length, max_length, inclusive="both")
-            ]
-            .sort_values(by="length", ascending=False)
-            .dropna(subset=["sequence"])
-        )
-    else:
-        repeat_df = repeat_df.sort_values(by="length", ascending=False).dropna(
-            subset=["sequence"]
-        )
-    # Filter out rows where sequence is the string "None" or empty
+        repeat_df = repeat_df[
+            repeat_df["length"].between(min_length, max_length, inclusive="both")
+        ]
+    repeat_df = repeat_df.sort_values(by="length", ascending=False)
+    # drop alleles without a sequence (missing, or the strings "None"/"nan")
     repeat_df = repeat_df[
-        (repeat_df["sequence"] != "None") &
-        (repeat_df["sequence"] != "nan") &
-        (repeat_df["sequence"] != "") & 
-        (repeat_df["sequence"].notna())
-    ]
-    # draw a scatter plot showing for each sample and allele the order of the kmers in the sequence
-    # replace in the sequence from frequent to less frequent the kmers with their color
-    repeat_df["seq_colored"] = repeat_df["sequence"].str.upper()
-    for k, c in kmer_dict.items():
-        repeat_df["seq_colored"] = repeat_df["seq_colored"].str.replace(
-            k.upper(), f"{c};" * len(k), regex=False
-        )
-    # replace the remaining characters (other nucleotides, N, ...) with grey; the color
-    # tokens only contain lowercase "rgb", digits, parentheses, commas, spaces and ";"
-    repeat_df["seq_colored"] = repeat_df["seq_colored"].str.replace(
-        r"[^rgb0-9(), ;]", "rgb(128, 128, 128);", regex=True
+        repeat_df["sequence"].notna()
+        & ~repeat_df["sequence"].astype(str).isin(["None", "nan", ""])
+    ].copy()
+
+    # one label per base: the unit of the run the base is in, None outside any run
+    spelling = motif_spelling(motifs if motifs is not None else [])
+    # units common at this locus also get their short runs labelled (e.g. (T)5 in GOLGA8A)
+    common = locus_units(repeat_df["sequence"], spelling, MIN_COLOR_FRACTION)
+    repeat_df["unit"] = repeat_df["sequence"].apply(
+        lambda s: base_labels(s, spelling, common)
     )
-    # remove the last semicolon
-    repeat_df["seq_colored"] = repeat_df["seq_colored"].str.rstrip(";")
+    coverage = Counter(u for labels in repeat_df["unit"] for u in labels if u is not None)
+    total = sum(len(labels) for labels in repeat_df["unit"]) or 1
+    catalog = set(spelling.values())
+    # color catalog motifs and units covering a fair share of the bases; rare units
+    # (short runs at interruptions) would otherwise take colors and fragment the arrays
+    top = [
+        u
+        for u, n in coverage.most_common()
+        if u in catalog or n / total >= MIN_COLOR_FRACTION
+    ][: len(colors)]
+    # on hover, every base shows its unit, also when grey: outside runs, the stretch itself
+    repeat_df["unit"] = repeat_df["sequence"].apply(
+        lambda s: hover_labels(s, spelling, common)
+    )
+    color_map = {u: c for u, c in zip(top, colors)}
+    color_map["other"] = other_color
     if direction == "right-to-left":
-        # in the sequence mode, the kmer_options indicates the alignment of the plot relative to the x-axis
-        # split the seq_colored into a list and reverse the list of colors
-        repeat_df["seq_colored"] = (
-            repeat_df["seq_colored"].str.split(";").apply(lambda x: x[::-1])
-        )
-    else:
-        # split the seq_colored into a list
-        repeat_df["seq_colored"] = repeat_df["seq_colored"].str.split(";")
-    # add a range column to the dataframe, to enumerate the nucleotides
-    repeat_df["range"] = repeat_df["seq_colored"].apply(lambda x: list(range(len(x))))
+        # the x-axis is reversed below, so the bases are listed from the end of the repeat
+        repeat_df["unit"] = repeat_df["unit"].apply(lambda x: x[::-1])
+    repeat_df["range"] = repeat_df["unit"].apply(lambda x: list(range(len(x))))
     repeat_df["identifier"] = repeat_df["sample"] + "_" + repeat_df["allele"]
-    # explode the seq_colored and range columns for plotting
-    repeat_colors = repeat_df[
-        ["identifier", "sequence", "seq_colored", "range"]
-    ].explode(["seq_colored", "range"])
-    # convert colors back to kmers
-    repeat_colors["kmer"] = repeat_colors["seq_colored"].apply(
-        lambda x: inverse_dict[x]
+    repeat_colors = repeat_df[["identifier", "unit", "range"]].explode(["unit", "range"])
+    repeat_colors["motif"] = repeat_colors["unit"].where(
+        repeat_colors["unit"].isin(top), "other"
     )
 
     fig = px.scatter(
         repeat_colors.reset_index(drop=True),
         x="range",
         y="identifier",
-        color="kmer",
-        color_discrete_sequence=repeat_colors["seq_colored"].unique(),
-        hover_data=["kmer"],
+        color="motif",
+        color_discrete_map=color_map,
+        hover_data=["unit"],
         labels={
             "range": "Nucleotide position in repeat",
             "identifier": "Sample/allele",
         },
-        category_orders={"identifier": repeat_df["identifier"].tolist()[::-1]},
+        category_orders={
+            "identifier": repeat_df["identifier"].tolist()[::-1],
+            "motif": top + ["other"],
+        },
         title=f"Sequence of <i>{selected_gene}</i> repeat",
     )
     fig.update_traces(marker=dict(size=3))
@@ -601,7 +579,7 @@ def kmer_plot_sequence(
         legend={"itemsizing": "constant"},
         plot_bgcolor="white",
         paper_bgcolor="white",
-        legend_title_text="<i>k</i>-mer",
+        legend_title_text="Repeat unit",
     )
     if publication_ready:
         fig.update_layout(
