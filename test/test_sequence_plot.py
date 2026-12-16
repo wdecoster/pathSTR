@@ -25,6 +25,7 @@ class SequencePlotTests(unittest.TestCase):
         for direction in ("left-to-right", "right-to-left"):
             with self.subTest(direction=direction):
                 fig = kmer_plot_sequence(
+                    self.kmers,
                     self.repeats,
                     "test",
                     length_range=[3, 6],
@@ -42,7 +43,7 @@ class SequencePlotTests(unittest.TestCase):
     def test_non_acgt_bases_and_hex_colormap(self):
         repeats = self.repeats.assign(sequence=["AN", "ATATnT", "AT-T"])
         fig = kmer_plot_sequence(
-            repeats, "test", colormap="Plotly", direction="left-to-right"
+            self.kmers, repeats, "test", colormap="Plotly", direction="left-to-right"
         )
         self.assertEqual(sum(len(trace.x) for trace in fig.data), 12)
         self.assertIn("rgb(99, 110, 250)", [t.marker.color for t in fig.data])
@@ -54,19 +55,27 @@ class SequencePlotTests(unittest.TestCase):
             {"sample": ["s"], "allele": ["1"], "sequence": [seq], "length": [len(seq)]}
         )
         fig = kmer_plot_sequence(
-            repeats, "test", motifs=["CT", "CCTT", "CCCTCT"], direction="left-to-right"
+            None,
+            repeats,
+            "test",
+            motifs=["CT", "CCTT", "CCCTCT"],
+            direction="left-to-right",
         )
         counts = {t.name: len(t.x) for t in fig.data}
         self.assertEqual(counts, {"CCCTCT": 24, "CT": 20, "CCTT": 20})
 
-    def test_grey_bases_show_their_unit_on_hover(self):
-        seq = "CT" * 10 + "CCTT" * 2 + "A"
-        repeats = pd.DataFrame(
-            {"sample": ["s"], "allele": ["1"], "sequence": [seq], "length": [len(seq)]}
+    def test_other_loci_keep_kmers(self):
+        # motifs of 5 and 6 bp (like RFC1) do not divide each other: k-mer plot
+        fig = kmer_plot_sequence(
+            self.kmers, self.repeats, "test", motifs=["AAGGG", "AAAGGG"]
         )
-        fig = kmer_plot_sequence(repeats, "test", colormap="Plotly")
-        units = {u for t in fig.data for u in t.customdata[:, 0]}
-        self.assertTrue({"CT", "CCTT", "a"} <= units)
+        self.assertEqual(fig.layout.legend.title.text, "<i>k</i>-mer")
+
+    def test_grey_bases_show_their_sequence_on_hover(self):
+        repeats = self.repeats.assign(sequence=["AT", "ATATGGAT", "ATAT"])
+        fig = kmer_plot_sequence(self.kmers, repeats, "test")
+        hover = {h for t in fig.data for h in t.customdata[:, -1]}
+        self.assertTrue({"AT", "gg"} <= hover)
 
     def test_astronaut_order_with_non_default_indices(self):
         args = SimpleNamespace(

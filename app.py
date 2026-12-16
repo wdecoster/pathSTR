@@ -1676,9 +1676,10 @@ def create_app(args, *, log_to_file=True, base_path=None):
         :param superpopulation_filter: superpopulation to filter the data by
         """
         if kmer_mode == "sequence":
-            filtered_df = with_uploaded(stored_df, selected_gene, dataset)
-            if filtered_df.empty or filtered_df["sequence"].isna().all():
+            kmer_df = combined_kmers(stored_df, dataset, selected_gene)
+            if kmer_df.empty:
                 return plot.empty_figure(f"No sequence data available for {selected_gene}")
+            filtered_df = with_uploaded(stored_df, selected_gene, dataset)
             if superpopulation_filter:
                 # uploaded samples are always shown
                 filtered_df = filtered_df[
@@ -1693,6 +1694,7 @@ def create_app(args, *, log_to_file=True, base_path=None):
                 else None
             )
             return plot.kmer_plot_sequence(
+                kmer_df,
                 repeat_df=filtered_df,
                 selected_gene=selected_gene,
                 motifs=repeats.motifs(selected_gene, dataset),
