@@ -18,6 +18,11 @@ COHORT_BUILDS = ["hg38", "t2t"]
 LOOKUP_BUILDS = ["hg19"]
 COMPARED_WITH = {"hg19": "hg38"}
 
+# Loci whose TRGT region includes a flanking repeat that pathogenic_min does not count:
+# their threshold is raised by the length of that flank (see Repeats.add_flank_to_threshold).
+# Temporary, until STRchive settles how the threshold relates to the TRGT region.
+FLANK_IN_THRESHOLD = {"CCD_RUNX2"}
+
 
 class Repeats(object):
     def __init__(self, df=None, build=COHORT_BUILDS + LOOKUP_BUILDS):
@@ -67,9 +72,11 @@ class Repeats(object):
             )
         )
         # download the csv file from STRchive, and join it with the bed file to get the pathogenic_min length column
+        # (and the coordinates of the pathogenic repeat itself, see add_flank_to_threshold)
         bed = bed.join(
-            pd.read_json(
-                strchive_url("data/STRchive-loci.json")).set_index("id")[["pathogenic_min"]],
+            pd.read_json(strchive_url("data/STRchive-loci.json"))
+            .set_index("id")[["pathogenic_min", f"start_{build}", f"stop_{build}"]]
+            .rename(columns={f"start_{build}": "strchive_start", f"stop_{build}": "strchive_stop"}),
             on="id",
         )
 
@@ -85,12 +92,39 @@ class Repeats(object):
         # extracting the motifs and their length based on the bed info field
         bed["motifs"] = bed["info"].apply(self.get_motifs)
         bed["motif_length"] = bed["motifs"].apply(self.get_motif_length)
+        bed = self.add_flank_to_threshold(bed).drop(columns=["strchive_start", "strchive_stop"])
         # currently overwriting the id field of the table, but it would make more sense to have a more descriptive column name, e.g. "coords"
         bed["id"] = (
             bed["chrom"] + ":" + bed["start"].astype(str) + "-" + bed["end"].astype(str)
         )
         bed["build"] = build
         return bed.set_index("id")
+
+    @staticmethod
+    def add_flank_to_threshold(bed):
+        """
+        Raise pathogenic_min of the loci in FLANK_IN_THRESHOLD by the flanking repeat that the
+        TRGT catalog includes, in motif units. pathogenic_min counts the pathogenic repeat only,
+        while STRdust reports the length of the whole TRGT region.
+
+        Since STRchive v2.24.2 the TRGT region of RUNX2 also spans the adjacent CAG tract
+        (flank_repeat in locus_structure, 69 bp in hg38), so most samples would look pathogenic.
+        STRchive's own coordinates (start_<build>/stop_<build>) still cover the GCN tract only.
+
+        >>> bed = pd.DataFrame({"id": ["CCD_RUNX2", "HD_HTT"], "start": [45422681, 3074876],
+        ...     "end": [45422801, 3074966], "strchive_start": [45422750, 3074876],
+        ...     "strchive_stop": [45422801, 3074933], "pathogenic_min": [20.0, 36.0],
+        ...     "motif_length": [3, 3]})
+        >>> Repeats.add_flank_to_threshold(bed)["pathogenic_min"].tolist()
+        [43.0, 36.0]
+        """
+        bed = bed.copy()
+        loci = bed["id"].isin(FLANK_IN_THRESHOLD)
+        flank_bp = (bed["strchive_start"] - bed["start"]).clip(lower=0) + (
+            bed["end"] - bed["strchive_stop"]
+        ).clip(lower=0)
+        bed.loc[loci, "pathogenic_min"] += flank_bp[loci] / bed.loc[loci, "motif_length"]
+        return bed
 
     @staticmethod
     def fix_name(name):
