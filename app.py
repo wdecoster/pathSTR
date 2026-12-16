@@ -6,6 +6,7 @@ import pandas as pd
 import pyarrow.parquet as pq
 from argparse import ArgumentParser
 import os
+import json
 import gzip
 import logging
 from math import floor, ceil
@@ -314,11 +315,14 @@ def create_app(args, *, log_to_file=True, base_path=None):
                 kmer_df = pd.concat([kmer_df, uploaded]).fillna(0.0)
         return kmer_df
     # Define app layout
-    # Use the same exclusion list for the Repeat Composition dropdown
+    # every gene for the length and details tabs; the composition tab leaves out the genes
+    # whose k-mers are not loaded (EXCLUDED_GENES_KMER)
     gene_options = [
-        {"label": gene, "value": gene} 
+        {"label": gene, "value": gene}
         for gene in sorted(df["gene"].unique().tolist())
-        if gene not in EXCLUDED_GENES_KMER
+    ]
+    composition_gene_options = [
+        o for o in gene_options if o["value"] not in EXCLUDED_GENES_KMER
     ]
     dataset_options = [
         {"label": dataset, "value": dataset}
@@ -839,8 +843,8 @@ def create_app(args, *, log_to_file=True, base_path=None):
                                             dbc.Col(
                                                 dcc.Dropdown(
                                                     id="dropdown-gene-composition",
-                                                    options=gene_options,
-                                                    value=gene_options[0]["value"],
+                                                    options=composition_gene_options,
+                                                    value=composition_gene_options[0]["value"],
                                                     clearable=False,
                                                 ),
                                                 width=2,
@@ -1076,6 +1080,7 @@ def create_app(args, *, log_to_file=True, base_path=None):
                     ),
                     dcc.Tab(
                         label="Details per individual",
+                        value="tab-details",
                         style=tab_style,
                         selected_style=tab_selected_style,
                         children=[
@@ -1465,40 +1470,51 @@ def create_app(args, *, log_to_file=True, base_path=None):
                 {"display": "flex", "justifyContent": "center", "alignItems": "center"},
             )
 
-    ## keep the gene selection of the length and composition tabs in sync, lazily:
-    ## remember the gene last picked on either tab, and only set the other tab's dropdown
+    ## keep the gene selection of the length, composition and details tabs in sync, lazily:
+    ## remember the gene last picked on any of them, and only set another tab's dropdown
     ## when that tab is opened. Syncing immediately would redraw the hidden tab's plots on
     ## every pick (the composition sequence plot takes up to seconds for some genes).
     ## No cycle: the store is only read as State by the callback that sets the dropdowns.
     app.clientside_callback(
         """
-        function(lengthGene, compositionGene) {
+        function(lengthGene, compositionGene, detailsGene) {
             const source = dash_clientside.callback_context.triggered[0].prop_id.split(".")[0];
-            return source === "dropdown-gene-composition" ? compositionGene : lengthGene;
+            if (source === "dropdown-gene-composition") { return compositionGene; }
+            if (source === "dropdown-details-gene") { return detailsGene; }
+            return lengthGene;
         }
         """,
         Output("selected-gene", "data"),
         Input("dropdown-gene-length", "value"),
         Input("dropdown-gene-composition", "value"),
+        Input("dropdown-details-gene", "value"),
         prevent_initial_call=True,
     )
 
+    # genes missing from the composition dropdown are not carried over to it
     app.clientside_callback(
         """
-        function sync_gene_on_tab_switch(tab, gene, lengthGene, compositionGene) {
+        function sync_gene_on_tab_switch(tab, gene, lengthGene, compositionGene, detailsGene) {
             const nu = dash_clientside.no_update;
-            if (!gene) { return [nu, nu]; }
-            if (tab === "tab-length" && lengthGene !== gene) { return [gene, nu]; }
-            if (tab === "tab-composition" && compositionGene !== gene) { return [nu, gene]; }
-            return [nu, nu];
+            const excluded = %s;
+            if (!gene) { return [nu, nu, nu]; }
+            if (tab === "tab-length" && lengthGene !== gene) { return [gene, nu, nu]; }
+            if (tab === "tab-composition" && compositionGene !== gene && !excluded.includes(gene)) {
+                return [nu, gene, nu];
+            }
+            if (tab === "tab-details" && detailsGene !== gene) { return [nu, nu, gene]; }
+            return [nu, nu, nu];
         }
-        """,
+        """
+        % json.dumps(sorted(EXCLUDED_GENES_KMER)),
         Output("dropdown-gene-length", "value"),
         Output("dropdown-gene-composition", "value"),
+        Output("dropdown-details-gene", "value"),
         Input("tabs", "value"),
         State("selected-gene", "data"),
         State("dropdown-gene-length", "value"),
         State("dropdown-gene-composition", "value"),
+        State("dropdown-details-gene", "value"),
         prevent_initial_call=True,
     )
 
@@ -1681,6 +1697,7 @@ def create_app(args, *, log_to_file=True, base_path=None):
                 kmer_df,
                 repeat_df=filtered_df,
                 selected_gene=selected_gene,
+                motifs=repeats.motifs(selected_gene, dataset),
                 pathogenic_length=pathogenic_length,
                 length_range=length_range,
                 direction=sequence_direction,

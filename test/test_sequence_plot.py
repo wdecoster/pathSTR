@@ -48,6 +48,35 @@ class SequencePlotTests(unittest.TestCase):
         self.assertEqual(sum(len(trace.x) for trace in fig.data), 12)
         self.assertIn("rgb(99, 110, 250)", [t.marker.color for t in fig.data])
 
+    def test_mixed_periods_get_their_own_unit(self):
+        # GOLGA8A-like: a tetramer run, then a dimer run, then a hexamer run
+        seq = "CCTT" * 5 + "CT" * 10 + "CCCTCT" * 4
+        repeats = pd.DataFrame(
+            {"sample": ["s"], "allele": ["1"], "sequence": [seq], "length": [len(seq)]}
+        )
+        fig = kmer_plot_sequence(
+            None,
+            repeats,
+            "test",
+            motifs=["CT", "CCTT", "CCCTCT"],
+            direction="left-to-right",
+        )
+        counts = {t.name: len(t.x) for t in fig.data}
+        self.assertEqual(counts, {"CCCTCT": 24, "CT": 20, "CCTT": 20})
+
+    def test_other_loci_keep_kmers(self):
+        # motifs of 5 and 6 bp (like RFC1) do not divide each other: k-mer plot
+        fig = kmer_plot_sequence(
+            self.kmers, self.repeats, "test", motifs=["AAGGG", "AAAGGG"]
+        )
+        self.assertEqual(fig.layout.legend.title.text, "<i>k</i>-mer")
+
+    def test_grey_bases_show_their_sequence_on_hover(self):
+        repeats = self.repeats.assign(sequence=["AT", "ATATGGAT", "ATAT"])
+        fig = kmer_plot_sequence(self.kmers, repeats, "test")
+        hover = {h for t in fig.data for h in t.customdata[:, -1]}
+        self.assertTrue({"AT", "gg"} <= hover)
+
     def test_astronaut_order_with_non_default_indices(self):
         args = SimpleNamespace(
             alphabetic=False,
