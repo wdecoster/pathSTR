@@ -4,6 +4,7 @@ from types import SimpleNamespace
 import pandas as pd
 
 from pathSTR.plot import kmer_plot_sequence
+from pathSTR.repeats import classify_motifs
 from scripts.aSTRonaut import plot_sequence
 
 
@@ -70,6 +71,35 @@ class SequencePlotTests(unittest.TestCase):
             self.kmers, self.repeats, "test", motifs=["AAGGG", "AAAGGG"]
         )
         self.assertEqual(fig.layout.legend.title.text, "<i>k</i>-mer")
+
+    def test_motif_classes_in_legend(self):
+        classes = classify_motifs({"pathogenic": ["CT"], "benign": ["CCTT"], "reference": ["TTTC"]})
+        seq = "CCTT" * 5 + "CT" * 10 + "CCCTCT" * 4
+        repeats = pd.DataFrame(
+            {"sample": ["s"], "allele": ["1"], "sequence": [seq], "length": [len(seq)]}
+        )
+        # runs path: units are labelled whatever their phase, unclassified ones unchanged
+        fig = kmer_plot_sequence(
+            None, repeats, "test", motifs=["CT", "CCTT", "CCCTCT"], motif_classes=classes
+        )
+        self.assertEqual(
+            {t.name for t in fig.data}, {"CT (pathogenic)", "CCTT (benign)", "CCCTCT"}
+        )
+        # k-mer path: TA is a phase of the pathogenic AT motif
+        fig = kmer_plot_sequence(
+            self.kmers, self.repeats, "test",
+            motif_classes=classify_motifs({"pathogenic": ["TA"], "unknown": ["AAAAA"]}),
+        )
+        self.assertEqual([t.name for t in fig.data], ["AT (pathogenic)"])
+        # a single classified motif (like HTT's CAG) is not labelled
+        fig = kmer_plot_sequence(
+            self.kmers, self.repeats, "test",
+            motif_classes=classify_motifs({"pathogenic": ["AT"], "reference": ["AT"]}),
+        )
+        self.assertEqual([t.name for t in fig.data], ["AT"])
+        # without classes, the labels are as before
+        fig = kmer_plot_sequence(self.kmers, self.repeats, "test", motif_classes={})
+        self.assertEqual([t.name for t in fig.data], ["AT"])
 
     def test_grey_bases_show_their_sequence_on_hover(self):
         repeats = self.repeats.assign(sequence=["AT", "ATATGGAT", "ATAT"])
