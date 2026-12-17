@@ -20,7 +20,7 @@ import dash_bio as dashbio
 from flask import abort, send_from_directory
 
 import pathSTR.parse_input as parse
-from pathSTR.repeats import Repeats
+from pathSTR.repeats import Repeats, MOTIF_CLASSES
 import pathSTR.plot as plot
 from pathSTR.version import __version__
 from pathSTR.count_kmers import parse_kmers
@@ -851,6 +851,15 @@ def create_app(args, *, log_to_file=True, base_path=None):
                                             ),
                                         ],
                                         align="center",
+                                    ),
+                                    # STRchive's classification of the motifs at the locus
+                                    dbc.Row(
+                                        dbc.Col(
+                                            html.Div(
+                                                id="motif-classes",
+                                                style={"fontSize": "14px", "marginTop": "8px"},
+                                            )
+                                        )
                                     ),
                                 ]
                             ),
@@ -1698,6 +1707,7 @@ def create_app(args, *, log_to_file=True, base_path=None):
                 repeat_df=filtered_df,
                 selected_gene=selected_gene,
                 motifs=repeats.motifs(selected_gene, dataset),
+                motif_classes=repeats.motif_classes(selected_gene, dataset),
                 pathogenic_length=pathogenic_length,
                 length_range=length_range,
                 direction=sequence_direction,
@@ -1706,6 +1716,19 @@ def create_app(args, *, log_to_file=True, base_path=None):
             )
         else:
             return dash.no_update
+
+    @app.callback(
+        Output("motif-classes", "children"),
+        Input("dropdown-gene-composition", "value"),
+        Input("dropdown-dataset", "value"),
+    )
+    def update_motif_classes(selected_gene, dataset):
+        """STRchive's motifs of the selected locus, per class"""
+        try:
+            lists = repeats.motif_class_lists(selected_gene, dataset)
+        except KeyError:
+            return None
+        return motif_classes_text(lists, repeats.strchive_version())
 
     @app.callback(
         Output("repeat-len-slider", "min"),
@@ -1971,6 +1994,60 @@ def create_app(args, *, log_to_file=True, base_path=None):
 
     app.title = "pathSTR"
     return app
+
+
+# at most this many motifs of unknown significance are listed; the rest are on hover
+MAX_UNKNOWN_SHOWN = 3
+
+
+def motif_classes_text(lists, version):
+    """
+    The motifs of a locus as STRchive classes them, as a line of Dash components. Motifs
+    are in reference orientation, as the sequences in the plots; for genes on the minus
+    strand, the gene orientation (as often used in the literature) is added on hover.
+    """
+    if not lists or not any(lists.get(c) for c in MOTIF_CLASSES):
+        return None
+    minus = lists.get("strand") == "-"
+    parts = []
+    for c in MOTIF_CLASSES:
+        motifs = lists.get(c) or []
+        if not motifs:
+            continue
+        gene = lists.get(f"{c}_gene") or []
+        if c == "unknown" and len(motifs) > MAX_UNKNOWN_SHOWN:
+            shown = html.Span(
+                f"{len(motifs)} motifs",
+                title=", ".join(motifs) + (f"\nGene orientation: {', '.join(gene)}" if minus and gene else ""),
+                style={"textDecoration": "underline dotted", "cursor": "help"},
+            )
+        else:
+            text = ", ".join(motifs)
+            shown = (
+                html.Span(
+                    text,
+                    title=f"Gene orientation: {', '.join(gene)}",
+                    style={"textDecoration": "underline dotted", "cursor": "help"},
+                )
+                if minus and gene
+                else html.Span(text)
+            )
+        parts.append(html.Span([html.B(f"{c}: "), shown]))
+    line = [f"Motifs according to STRchive {version} (reference orientation): "]
+    for i, part in enumerate(parts):
+        if i:
+            line.append(" · ")
+        line.append(part)
+    return html.Div(
+        [
+            html.Div(line),
+            html.Div(
+                "These classify motifs, not alleles: whether an allele is pathogenic also "
+                "depends on its length and the arrangement of its motifs.",
+                style={"fontSize": "12px", "color": "#666"},
+            ),
+        ]
+    )
 
 
 def unique_sample_names(names, taken):

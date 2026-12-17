@@ -1,0 +1,1475 @@
+{
+ "loci": {
+  "ADTKD_MUC1": {
+   "benign": [
+    "CCGGGGCCGAGGTGACACCGTGGGCTGGGGGGGCGGTGGAGCCCGGGGCCGGCCTGGTGT"
+   ],
+   "benign_gene": [
+    "ACACCAGGCCGGCCCCGGGCTCCACCGCCCCCCCAGCCCACGGTGTCACCTCGGCCCCGG"
+   ],
+   "pathogenic": [
+    "CCGGGGCCGAGGTGACACCGTGGGCTGGGGGGGGCGGTGGAGCCCGGGGCCGGCCTGGTGT"
+   ],
+   "pathogenic_gene": [
+    "ACACCAGGCCGGCCCCGGGCTCCACCGCCCCCCCCAGCCCACGGTGTCACCTCGGCCCCGG"
+   ],
+   "reference": [
+    "GGCTNNGGGNGCGGTGGAGCCCGGGGCNGGNCTGNTNTCCGGGGCCGAGGTGACANCNTG"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "ALS_NIPA1": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CGG"
+   ],
+   "pathogenic_gene": [
+    "CGG"
+   ],
+   "reference": [
+    "CGG"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "BPES_FOXL2": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "NGC"
+   ],
+   "pathogenic_gene": [
+    "GCN"
+   ],
+   "reference": [
+    "GCN"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "CANVAS_RFC1": {
+   "benign": [
+    "AAAAG",
+    "AAAGGG"
+   ],
+   "benign_gene": [
+    "CTTTT",
+    "CCCTTT"
+   ],
+   "pathogenic": [
+    "AAGGG",
+    "ACAGG",
+    "AAAGG",
+    "CAGGG"
+   ],
+   "pathogenic_gene": [
+    "CCCTT",
+    "CCTGT",
+    "CCTTT",
+    "CCCTG"
+   ],
+   "reference": [
+    "AAAAG"
+   ],
+   "strand": "-",
+   "unknown": [
+    "AAAAA",
+    "AAAAC",
+    "AACGG",
+    "ACAAG",
+    "AAGGT",
+    "AGGGG",
+    "AAGAG",
+    "AAAAGG",
+    "AAACG",
+    "AACAG",
+    "GAGGT",
+    "ACGGG",
+    "AAAAAG",
+    "CAAGG"
+   ],
+   "unknown_gene": [
+    "TTTTT",
+    "GTTTT",
+    "CCGTT",
+    "CTTGT",
+    "ACCTT",
+    "CCCCT",
+    "CTCTT",
+    "CCTTTT",
+    "CGTTT",
+    "CTGTT",
+    "ACCTC",
+    "CCCGT",
+    "CTTTTT",
+    "CCTTG"
+   ]
+  },
+  "CCD_RUNX2": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "GCN"
+   ],
+   "pathogenic_gene": [
+    "GCN"
+   ],
+   "reference": [
+    "GCN"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "CCHS_PHOX2B": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "NGC"
+   ],
+   "pathogenic_gene": [
+    "GCN"
+   ],
+   "reference": [
+    "GCN"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "CHNG3_MIR7-2": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "GTTT"
+   ],
+   "pathogenic_gene": [
+    "AAAC"
+   ],
+   "reference": [
+    "TTTG"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "CJD_PRNP": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "AGCCTCATGGTGGTGGCTGGGGGC"
+   ],
+   "pathogenic_gene": [
+    "AGCCTCATGGTGGTGGCTGGGGGC"
+   ],
+   "reference": [
+    "GGTGGTGGCTGGGGGCAGCCTCAT"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "CPEO_POLG": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CTG"
+   ],
+   "pathogenic_gene": [
+    "CAG"
+   ],
+   "reference": [
+    "CTG"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "CPUM_TYMS": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "GATGGT"
+   ],
+   "pathogenic_gene": [
+    "ACCATC"
+   ],
+   "reference": [
+    "GATGGT"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "DBQD2_XYLT1": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CCG"
+   ],
+   "pathogenic_gene": [
+    "CGG"
+   ],
+   "reference": [
+    "CCG"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "DM1_DMPK": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CAG"
+   ],
+   "pathogenic_gene": [
+    "CTG"
+   ],
+   "reference": [
+    "CAG"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "DM2_CNBP": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CAGG"
+   ],
+   "pathogenic_gene": [
+    "CCTG"
+   ],
+   "reference": [
+    "CAGG"
+   ],
+   "strand": "-",
+   "unknown": [
+    "ACAG"
+   ],
+   "unknown_gene": [
+    "CTGT"
+   ]
+  },
+  "DMD_DMD": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CTT"
+   ],
+   "pathogenic_gene": [
+    "AAG"
+   ],
+   "reference": [
+    "TTC"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "DRPLA_ATN1": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CAG"
+   ],
+   "pathogenic_gene": [
+    "CAG"
+   ],
+   "reference": [
+    "CAG"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "EDM1-PSACH_COMP": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CGT"
+   ],
+   "pathogenic_gene": [
+    "ACG"
+   ],
+   "reference": [
+    "GTC"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "EIEE1_ARX": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "NGC"
+   ],
+   "pathogenic_gene": [
+    "GCN"
+   ],
+   "reference": [
+    "GCN"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "EPM1_CSTB": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CGCGGGGCGGGG"
+   ],
+   "pathogenic_gene": [
+    "CCCCGCCCCGCG"
+   ],
+   "reference": [
+    "CGCGGGGCGGGG"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "EPM_CSNK1E": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CCG"
+   ],
+   "pathogenic_gene": [
+    "CGG"
+   ],
+   "reference": [
+    "CCG"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "FAME1_SAMD12": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "TGAAA"
+   ],
+   "pathogenic_gene": [
+    "TTTCA"
+   ],
+   "reference": [
+    "TAAAA"
+   ],
+   "strand": "-",
+   "unknown": [
+    "AAAAA",
+    "AAACT",
+    "AACAT",
+    "ACAAT",
+    "ACACT"
+   ],
+   "unknown_gene": [
+    "TTTTT",
+    "AGTTT",
+    "ATGTT",
+    "ATTGT",
+    "AGTGT"
+   ]
+  },
+  "FAME2_STARD7": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "TGAAA"
+   ],
+   "pathogenic_gene": [
+    "TTTCA"
+   ],
+   "reference": [
+    "AAAAT"
+   ],
+   "strand": "-",
+   "unknown": [
+    "AAAAA",
+    "AAAAC",
+    "AAACC",
+    "AAACG",
+    "AAACT",
+    "CAACT",
+    "GAACT",
+    "ACAAT",
+    "AGAAT",
+    "AACAT"
+   ],
+   "unknown_gene": [
+    "TTTTT",
+    "GTTTT",
+    "GGTTT",
+    "CGTTT",
+    "AGTTT",
+    "AGTTG",
+    "AGTTC",
+    "ATTGT",
+    "ATTCT",
+    "ATGTT"
+   ]
+  },
+  "FAME3_MARCHF6": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "TTTCA"
+   ],
+   "pathogenic_gene": [
+    "TTTCA"
+   ],
+   "reference": [
+    "TTTTA"
+   ],
+   "strand": "+",
+   "unknown": [
+    "ATGTT",
+    "AGTTT",
+    "GTTTT",
+    "TTTTT"
+   ],
+   "unknown_gene": [
+    "ATGTT",
+    "AGTTT",
+    "GTTTT",
+    "TTTTT"
+   ]
+  },
+  "FAME4_YEATS2": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "TTTCA"
+   ],
+   "pathogenic_gene": [
+    "TTTCA"
+   ],
+   "reference": [
+    "TTTTA"
+   ],
+   "strand": "+",
+   "unknown": [
+    "TTTTT",
+    "ATGTT"
+   ],
+   "unknown_gene": [
+    "TTTTT",
+    "ATGTT"
+   ]
+  },
+  "FAME6_TNRC6A": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "TTTCA"
+   ],
+   "pathogenic_gene": [
+    "TTTCA"
+   ],
+   "reference": [
+    "TTTTA"
+   ],
+   "strand": "+",
+   "unknown": [
+    "TTTTT"
+   ],
+   "unknown_gene": [
+    "TTTTT"
+   ]
+  },
+  "FAME7_RAPGEF2": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "TTTCA"
+   ],
+   "pathogenic_gene": [
+    "TTTCA"
+   ],
+   "reference": [
+    "TTTTA"
+   ],
+   "strand": "+",
+   "unknown": [
+    "TTTTT",
+    "ATGTT"
+   ],
+   "unknown_gene": [
+    "TTTTT",
+    "ATGTT"
+   ]
+  },
+  "FAME8_RAI1": {
+   "benign": [
+    "ATTTT"
+   ],
+   "benign_gene": [
+    "ATTTT"
+   ],
+   "pathogenic": [
+    "TTTCA"
+   ],
+   "pathogenic_gene": [
+    "TTTCA"
+   ],
+   "reference": [
+    "TTTTA"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "FECD3_TCF4": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CAG"
+   ],
+   "pathogenic_gene": [
+    "CTG"
+   ],
+   "reference": [
+    "CAG"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "FRA12A_DIP2B": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CGG"
+   ],
+   "pathogenic_gene": [
+    "CGG"
+   ],
+   "reference": [
+    "CGG"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "FRA2A_AFF3": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CCG"
+   ],
+   "pathogenic_gene": [
+    "CGG"
+   ],
+   "reference": [
+    "CCG"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "FRA7A_ZNF713": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CGG"
+   ],
+   "pathogenic_gene": [
+    "CGG"
+   ],
+   "reference": [
+    "CGG"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "FRAXE_AFF2": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CCG"
+   ],
+   "pathogenic_gene": [
+    "CCG"
+   ],
+   "reference": [
+    "CCG"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "FRAXG_BCLAF3": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CCG"
+   ],
+   "pathogenic_gene": [
+    "CGG"
+   ],
+   "reference": [
+    "CCG"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "FRDA_FXN": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "AAG"
+   ],
+   "pathogenic_gene": [
+    "AAG"
+   ],
+   "reference": [
+    "GAA"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "FTDALS1_C9orf72": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CCCCGG"
+   ],
+   "pathogenic_gene": [
+    "CCGGGG"
+   ],
+   "reference": [
+    "GGCCCC"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "FXS_FMR1": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CGG"
+   ],
+   "pathogenic_gene": [
+    "CGG"
+   ],
+   "reference": [
+    "CGG"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "GDPAG_GLS": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CAG"
+   ],
+   "pathogenic_gene": [
+    "CAG"
+   ],
+   "reference": [
+    "CAG"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "HDL2_JPH3": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CTG"
+   ],
+   "pathogenic_gene": [
+    "CTG"
+   ],
+   "reference": [
+    "CTG"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "HD_HTT": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CAG"
+   ],
+   "pathogenic_gene": [
+    "CAG"
+   ],
+   "reference": [
+    "CAG"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "HFG_HOXA13-I": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "NGC"
+   ],
+   "pathogenic_gene": [
+    "GCN"
+   ],
+   "reference": [
+    "GCN"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "HFG_HOXA13-II": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "NGC"
+   ],
+   "pathogenic_gene": [
+    "GCN"
+   ],
+   "reference": [
+    "GCN"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "HFG_HOXA13-III": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "NGC"
+   ],
+   "pathogenic_gene": [
+    "GCN"
+   ],
+   "reference": [
+    "GCN"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "HMNR7_VWA1": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "AGCGGCGCGG"
+   ],
+   "pathogenic_gene": [
+    "AGCGGCGCGG"
+   ],
+   "reference": [
+    "GGCGCGGAGC"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "HPE5_ZIC2": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "GCN"
+   ],
+   "pathogenic_gene": [
+    "GCN"
+   ],
+   "reference": [
+    "GCN"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "HSAN-VIII_PRDM12": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CCG"
+   ],
+   "pathogenic_gene": [
+    "CCG"
+   ],
+   "reference": [
+    "CCG"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "JBS_CBL": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CGG"
+   ],
+   "pathogenic_gene": [
+    "CGG"
+   ],
+   "reference": [
+    "CGG"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "MODY8_CEL": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "ACGGGTGACTCCGGGGCCCCCCCGTGCCGCCC"
+   ],
+   "pathogenic_gene": [
+    "ACGGGTGACTCCGGGGCCCCCCCGTGCCGCCC"
+   ],
+   "reference": [
+    "GGCCCCCCCCGTGCCGCCCACGGGTGACTCCGG"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "MRUPAV_PLIN4": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "GGCCACATTCATGGCACCAGTCACCCCACTACAGACGGTGTCCTTGGTACCTGTTAGGACAGTCTTACTGGTGTCCACGCCGGTCTGGATGGTTCCTTT"
+   ],
+   "pathogenic_gene": [
+    "AAAGGAACCATCCAGACCGGCGTGGACACCAGTAAGACTGTCCTAACAGGTACCAAGGACACCGTCTGTAGTGGGGTGACTGGTGCCATGAATGTGGCC"
+   ],
+   "reference": [
+    "TGGTGTCCACGCCGGTCTGGATGGTTCCTTTGGCCACATTCATGGCACCAGTCACCCCACTACAGACGGTGTCCTTGGTACCTGTTAGGACAGTCTTAC"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "NIID_NOTCH2NLC": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CGG"
+   ],
+   "pathogenic_gene": [
+    "CGG"
+   ],
+   "reference": [
+    "CGG"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "NME_NAXE": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CCGGG"
+   ],
+   "pathogenic_gene": [
+    "CCGGG"
+   ],
+   "reference": [
+    "GGGCC"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "OPDM1_LRP12": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CCG"
+   ],
+   "pathogenic_gene": [
+    "CGG"
+   ],
+   "reference": [
+    "CCG"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "OPDM2_GIPC1": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CCG"
+   ],
+   "pathogenic_gene": [
+    "CGG"
+   ],
+   "reference": [
+    "CCG"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "OPDM4_RILPL1": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CGG"
+   ],
+   "pathogenic_gene": [
+    "CCG"
+   ],
+   "reference": [
+    "CGG"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "OPDM5_ABCD3": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CCG"
+   ],
+   "pathogenic_gene": [
+    "CCG"
+   ],
+   "reference": [
+    "CCG"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "OPDM_FAM193B": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CCG"
+   ],
+   "pathogenic_gene": [
+    "CGG"
+   ],
+   "reference": [
+    "CCG"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "OPDM_TBC1D7": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CCG"
+   ],
+   "pathogenic_gene": [
+    "CGG"
+   ],
+   "reference": [
+    "CCG"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "OPMD_PABPN1": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "GCN"
+   ],
+   "pathogenic_gene": [
+    "GCN"
+   ],
+   "reference": [
+    "GCN"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "OPML1_NUTM2B-AS1": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CGG"
+   ],
+   "pathogenic_gene": [
+    "CGG"
+   ],
+   "reference": [
+    "CGG"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "PRTS_ARX": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "NGC"
+   ],
+   "pathogenic_gene": [
+    "GCN"
+   ],
+   "reference": [
+    "GCN"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "RCPS_EIF4A3": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "GCCGCTGCCGACCTCGCTGT"
+   ],
+   "pathogenic_gene": [
+    "ACAGCGAGGTCGGCAGCGGC"
+   ],
+   "reference": [
+    "CCTCGCTGTGCCGCTGCCGA"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "SBMA_AR": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CAG"
+   ],
+   "pathogenic_gene": [
+    "CAG"
+   ],
+   "reference": [
+    "CAG"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "SCA10_ATXN10": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "ATTCT"
+   ],
+   "pathogenic_gene": [
+    "ATTCT"
+   ],
+   "reference": [
+    "ATTCT"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "SCA12_PPP2R2B": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CTG"
+   ],
+   "pathogenic_gene": [
+    "CAG"
+   ],
+   "reference": [
+    "CTG"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "SCA17_TBP": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CAG"
+   ],
+   "pathogenic_gene": [
+    "CAG"
+   ],
+   "reference": [
+    "CAG"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "SCA1_ATXN1": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CTG"
+   ],
+   "pathogenic_gene": [
+    "CAG"
+   ],
+   "reference": [
+    "CTG"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "SCA27B_FGF14": {
+   "benign": [
+    "AGG",
+    "CAG"
+   ],
+   "benign_gene": [
+    "CCT",
+    "CTG"
+   ],
+   "pathogenic": [
+    "AAG"
+   ],
+   "pathogenic_gene": [
+    "CTT"
+   ],
+   "reference": [
+    "GAA"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "SCA2_ATXN2": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CTG"
+   ],
+   "pathogenic_gene": [
+    "CAG"
+   ],
+   "reference": [
+    "CTG"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "SCA31_BEAN1": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "AATGG",
+    "AATAG"
+   ],
+   "pathogenic_gene": [
+    "AATGG",
+    "AATAG"
+   ],
+   "reference": [
+    "AATAA"
+   ],
+   "strand": "+",
+   "unknown": [
+    "AAAAA",
+    "AAAAC",
+    "AAATG",
+    "AAAAG",
+    "AAGAT",
+    "AAACT",
+    "AACAT",
+    "AATAC",
+    "AAATC",
+    "AATGC"
+   ],
+   "unknown_gene": [
+    "AAAAA",
+    "AAAAC",
+    "AAATG",
+    "AAAAG",
+    "AAGAT",
+    "AAACT",
+    "AACAT",
+    "AATAC",
+    "AAATC",
+    "AATGC"
+   ]
+  },
+  "SCA36_NOP56": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CCTGGG"
+   ],
+   "pathogenic_gene": [
+    "CCTGGG"
+   ],
+   "reference": [
+    "GGCCTG"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "SCA37_DAB1": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "TGAAA"
+   ],
+   "pathogenic_gene": [
+    "TTTCA"
+   ],
+   "reference": [
+    "AAAAT"
+   ],
+   "strand": "-",
+   "unknown": [
+    "AAAAA"
+   ],
+   "unknown_gene": [
+    "TTTTT"
+   ]
+  },
+  "SCA3_ATXN3": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CTG"
+   ],
+   "pathogenic_gene": [
+    "CAG"
+   ],
+   "reference": [
+    "CTG"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "SCA4_ZFHX3": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CCG"
+   ],
+   "pathogenic_gene": [
+    "CGG"
+   ],
+   "reference": [
+    "CCG"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "SCA51_THAP11": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CAG"
+   ],
+   "pathogenic_gene": [
+    "CAG"
+   ],
+   "reference": [
+    "CAG"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "SCA6_CACNA1A": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CTG"
+   ],
+   "pathogenic_gene": [
+    "CAG"
+   ],
+   "reference": [
+    "CTG"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "SCA7_ATXN7": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CAG"
+   ],
+   "pathogenic_gene": [
+    "CAG"
+   ],
+   "reference": [
+    "CAG"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "SCA8_ATXN8OS": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CTG"
+   ],
+   "pathogenic_gene": [
+    "CTG"
+   ],
+   "reference": [
+    "CTG"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "SCA_EP400": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "CAG"
+   ],
+   "pathogenic_gene": [
+    "CAG"
+   ],
+   "reference": [
+    "CAG"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "SPD1_HOXD13": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "GCN"
+   ],
+   "pathogenic_gene": [
+    "GCN"
+   ],
+   "reference": [
+    "GCN"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "TOF_TBX1": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "GCN"
+   ],
+   "pathogenic_gene": [
+    "GCN"
+   ],
+   "reference": [
+    "GCN"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "VACTERLX_ZIC3": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "GCN"
+   ],
+   "pathogenic_gene": [
+    "GCN"
+   ],
+   "reference": [
+    "GCN"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "XDP_TAF1": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "AGAGGG"
+   ],
+   "pathogenic_gene": [
+    "AGAGGG"
+   ],
+   "reference": [
+    "AGAGGG"
+   ],
+   "strand": "+",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "XLID_SOX3": {
+   "benign": [],
+   "benign_gene": [],
+   "pathogenic": [
+    "NGC"
+   ],
+   "pathogenic_gene": [
+    "GCN"
+   ],
+   "reference": [
+    "GCN"
+   ],
+   "strand": "-",
+   "unknown": [],
+   "unknown_gene": []
+  },
+  "aFTLD-U_GOLGA8A": {
+   "benign": [
+    "CCTT",
+    "CCCTCT"
+   ],
+   "benign_gene": [
+    "AAGG",
+    "AGAGGG"
+   ],
+   "pathogenic": [
+    "CT"
+   ],
+   "pathogenic_gene": [
+    "AG"
+   ],
+   "reference": [
+    "TTTC"
+   ],
+   "strand": "-",
+   "unknown": [
+    "CCCCT"
+   ],
+   "unknown_gene": [
+    "AGGGG"
+   ]
+  }
+ },
+ "version": "v2.30.0"
+}

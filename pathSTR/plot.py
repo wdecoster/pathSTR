@@ -1,6 +1,7 @@
 import sys
 import plotly.express as px
 from pathSTR.count_kmers import parse_kmers
+from pathSTR.repeats import motif_class_label
 from pathSTR.segment import (
     base_labels,
     hover_labels,
@@ -471,11 +472,14 @@ def kmer_plot_sequence(
     publication_ready=False,
     colormap="default",
     motifs=None,
+    motif_classes=None,
 ):
     """
     Plot the repeat sequence of every allele, base by base, colored by k-mer, or for loci
     whose catalog motifs have lengths that divide each other (GOLGA8A, CNBP; see
-    pathSTR.segment.mixed_periods) by the repeat unit of the tandem run each base is in
+    pathSTR.segment.mixed_periods) by the repeat unit of the tandem run each base is in.
+    motif_classes (see pathSTR.repeats.classify_motifs): STRchive's classes of the motifs,
+    added to their labels in the legend and on hover, e.g. "AAGGG (pathogenic)"
     """
     kwargs = dict(
         pathogenic_length=pathogenic_length,
@@ -483,6 +487,9 @@ def kmer_plot_sequence(
         direction=direction,
         publication_ready=publication_ready,
         colormap=colormap,
+        # a locus with a single classified motif (HTT's CAG, "pathogenic, reference") gains
+        # nothing from labels: only label when they tell motifs apart
+        motif_classes=motif_classes if motif_classes and len(motif_classes) > 1 else None,
     )
     if motifs is not None and mixed_periods(motifs):
         return _sequence_plot_runs(repeat_df, selected_gene, motifs=motifs, **kwargs)
@@ -498,6 +505,7 @@ def _sequence_plot_kmers(
     direction="left-to-right",
     publication_ready=False,
     colormap="default",
+    motif_classes=None,
 ):
     """
     Create plots of kmers found in the repeat sequences.
@@ -611,6 +619,7 @@ def _sequence_plot_kmers(
     repeat_colors["kmer"] = repeat_colors["seq_colored"].apply(
         lambda x: inverse_dict[x]
     )
+    repeat_colors["kmer"] = _with_motif_classes(repeat_colors["kmer"], motif_classes)
 
     fig = px.scatter(
         repeat_colors.reset_index(drop=True),
@@ -667,6 +676,14 @@ def _sequence_plot_kmers(
     return fig
 
 
+def _with_motif_classes(labels, motif_classes):
+    """A column of k-mers or units, with STRchive's classes added to the labels"""
+    if not motif_classes:
+        return labels
+    mapping = {u: motif_class_label(u, motif_classes) for u in labels.unique()}
+    return labels.map(mapping)
+
+
 def _grey_stretches(colors, seq, inverse_dict, max_length=12):
     """
     Per base: its k-mer, or for grey bases the stretch of grey bases it is in (lowercase,
@@ -706,6 +723,7 @@ def _sequence_plot_runs(
     publication_ready=False,
     colormap="default",
     motifs=None,
+    motif_classes=None,
 ):
     """
     Plot the repeat sequence of every allele, base by base, colored by the repeat unit of
@@ -797,6 +815,10 @@ def _sequence_plot_runs(
     repeat_colors["motif"] = repeat_colors["unit"].where(
         repeat_colors["unit"].isin(top), "other"
     )
+    # the legend and hover say which units STRchive classes as pathogenic, benign, ...
+    labels = {u: motif_class_label(u, motif_classes) for u in top}
+    repeat_colors["motif"] = repeat_colors["motif"].map(lambda u: labels.get(u, u))
+    color_map = {labels.get(u, u): c for u, c in color_map.items()}
 
     fig = px.scatter(
         repeat_colors.reset_index(drop=True),
@@ -811,7 +833,7 @@ def _sequence_plot_runs(
         },
         category_orders={
             "identifier": repeat_df["identifier"].tolist()[::-1],
-            "motif": top + ["other"],
+            "motif": [labels[u] for u in top] + ["other"],
         },
         title=f"Sequence of <i>{selected_gene}</i> repeat",
     )
