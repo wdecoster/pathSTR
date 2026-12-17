@@ -1,9 +1,15 @@
-import pandas as pd
+import json
 import logging
+import os
+
+import pandas as pd
+
+from pathSTR.segment import canonical, primitive
 
 # The STRchive release the database is built from. Pinned so that the catalog the
 # genotyping workflow uses and the one the web app reads are always the same release.
-# Bump this (and rerun the workflow and the database build) to update STRchive.
+# Bump this (and rerun the workflow and the database build, and regenerate the shipped
+# motif classes with `python -m pathSTR.repeats`) to update STRchive.
 STRCHIVE_VERSION = "v2.30.0"
 
 
@@ -23,6 +29,41 @@ COMPARED_WITH = {"hg19": "hg38"}
 # Temporary, until STRchive settles how the threshold relates to the TRGT region.
 FLANK_IN_THRESHOLD = {"CCD_RUNX2"}
 
+# STRchive's classes of the motifs observed at a locus, in the order they are listed in
+MOTIF_CLASSES = ("pathogenic", "benign", "reference", "unknown")
+# These classes, per STRchive locus id, for STRCHIVE_VERSION. Shipped with the app rather
+# than stored in the database, so that existing databases get them without a rebuild.
+# Regenerate with `python -m pathSTR.repeats` when bumping STRCHIVE_VERSION.
+MOTIF_CLASSES_FILE = os.path.join(os.path.dirname(__file__), "strchive_motifs.json")
+
+
+def strchive_motif_classes(version=STRCHIVE_VERSION):
+    """
+    From STRchive-loci.json: per locus id, its motifs per class in reference orientation
+    (as the sequences STRdust reports), the same in gene orientation (as "<class>_gene",
+    not for the reference motif) and the gene's strand
+    """
+    loci = pd.read_json(strchive_url("data/STRchive-loci.json", version))
+    classes = {}
+    for locus in loci.to_dict(orient="records"):
+        entry = {"strand": locus.get("gene_strand")}
+        for c in MOTIF_CLASSES:
+            entry[c] = list(locus.get(f"{c}_motif_reference_orientation") or [])
+            if c != "reference":
+                entry[f"{c}_gene"] = list(locus.get(f"{c}_motif_gene_orientation") or [])
+        classes[locus["id"]] = entry
+    return {"version": version, "loci": classes}
+
+
+def load_motif_classes(path=MOTIF_CLASSES_FILE):
+    """The shipped motif classes (see strchive_motif_classes), or None if there are none"""
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except (OSError, ValueError) as e:
+        logging.warning(f"Could not read STRchive motif classes from {path}: {e}")
+        return None
+
 
 class Repeats(object):
     def __init__(self, df=None, build=COHORT_BUILDS + LOOKUP_BUILDS):
@@ -31,6 +72,8 @@ class Repeats(object):
         else:
             self.df = pd.concat(self.get_repeat_info(b) for b in build)
         self._build_overlap_index()
+        classes = load_motif_classes()
+        self._motif_classes = classes["loci"] if classes else {}
 
     def _build_overlap_index(self):
         """Per-(build, chrom) list of (start, end, name) for overlap-based locus lookup.
@@ -204,6 +247,22 @@ class Repeats(object):
     def motifs(self, gene, dataset):
         return self.query(dataset, gene, "motifs")
 
+    def motif_class_lists(self, gene, dataset):
+        """
+        STRchive's motifs of a locus per class (see MOTIF_CLASSES), in reference orientation,
+        and per class but the reference in gene orientation (as "<class>_gene"), plus the
+        gene's strand (see strchive_motif_classes). Empty if they are not known.
+        """
+        if "info" not in self.df.columns:
+            return {}
+        locus_id = self.query(dataset, gene, "info").split(";")[0].removeprefix("ID=")
+        return self._motif_classes.get(locus_id, {})
+
+    def motif_classes(self, gene, dataset):
+        """For a locus, the STRchive classes of every motif, keyed by its canonical form (see
+        classify_motifs)"""
+        return classify_motifs(self.motif_class_lists(gene, dataset))
+
     def coords_to_gene(self, chrom, start, end, build):
         """Return the catalog gene whose interval overlaps the query, or None.
 
@@ -254,3 +313,51 @@ class Repeats(object):
 
     def coords(self, gene, dataset):
         return self.query(dataset, gene, ["chrom", "start", "end"])
+
+
+def classify_motifs(lists):
+    """
+    The STRchive classes of a locus's motifs, keyed by the motif's canonical form (smallest
+    rotation of its shortest repeating unit), so that every phase and spelling of a motif
+    finds its classes. A motif can have more than one class (RFC1's AAAAG is both the
+    reference motif and benign). Motifs with an N match no sequence and are left out.
+
+    >>> classes = classify_motifs({"pathogenic": ["AAGGG"], "benign": ["AAAAG"],
+    ...     "reference": ["AAAAG"], "unknown": ["AAAAA"]})
+    >>> classes["AAGGG"], classes["AAAAG"], classes["A"]
+    (['pathogenic'], ['benign', 'reference'], ['unknown'])
+    """
+    classes = {}
+    for c in MOTIF_CLASSES:
+        for m in lists.get(c, []):
+            m = str(m).upper()
+            if not m or "N" in m:
+                continue
+            key = canonical(primitive(m))
+            if c not in classes.setdefault(key, []):
+                classes[key].append(c)
+    return classes
+
+
+def motif_class_label(unit, classes):
+    """
+    A unit or k-mer with its STRchive classes appended, as shown in legends and on hover
+
+    >>> classes = {"AAGGG": ["pathogenic"], "A": ["unknown"]}
+    >>> motif_class_label("GGGAA", classes), motif_class_label("AAAAA", classes)
+    ('GGGAA (pathogenic)', 'AAAAA (unknown)')
+    >>> motif_class_label("ACAGG", classes), motif_class_label("other", classes)
+    ('ACAGG', 'other')
+    """
+    if not classes or not isinstance(unit, str) or unit == "other":
+        return unit
+    found = classes.get(canonical(primitive(unit.upper())))
+    return f"{unit} ({', '.join(found)})" if found else unit
+
+
+if __name__ == "__main__":
+    # regenerate the shipped motif classes for STRCHIVE_VERSION
+    with open(MOTIF_CLASSES_FILE, "w") as f:
+        json.dump(strchive_motif_classes(), f, indent=1, sort_keys=True)
+        f.write("\n")
+    print(f"Wrote the motif classes of STRchive {STRCHIVE_VERSION} to {MOTIF_CLASSES_FILE}")
