@@ -1733,15 +1733,21 @@ def create_app(args, *, log_to_file=True, base_path=None):
     @app.callback(
         Output("repeat-len-slider", "min"),
         Output("repeat-len-slider", "max"),
+        Output("repeat-len-slider", "value"),
         Input("dropdown-gene-composition", "value"),
         Input("dropdown-dataset", "value"),
+        Input("stored-df", "data"),
     )
-    def update_slider_range(selected_gene, dataset):
-        """Update the slider based on the minimal and maximal length of the repeat"""
-        data = get_kmers(dataset, selected_gene).dropna(subset=["length"])
-        if data.empty:
-            return 0, 1
-        return floor(data["length"].min()), ceil(data["length"].max())
+    def update_slider_range(selected_gene, dataset, stored_df):
+        """
+        Set the slider to the minimal and maximal length of the repeat, uploaded alleles included
+        The value has to be set too: without it, the slider has a single handle since Dash 4
+        """
+        lengths = combined_kmers(stored_df, dataset, selected_gene)["length"].dropna()
+        if lengths.empty:
+            return 0, 1, [0, 1]
+        shortest, longest = floor(lengths.min()), ceil(lengths.max())
+        return shortest, longest, [shortest, longest]
 
     @app.callback(
         Output("strip-plot-log-container", "children"),
