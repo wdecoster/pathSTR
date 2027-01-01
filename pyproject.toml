@@ -5,11 +5,11 @@ description = "Dash app to explore pathogenic STR lengths and composition in 100
 requires-python = ">=3.14"
 dependencies = [
     "dash==4.5.2",
-    "plotly==7.1.0",
+    "plotly==7.3.0",
     "gunicorn==27.0.1",
     "numpy>=2.3.0",
-    "pandas==3.1.1",
-    "cyvcf2==0.35.0",
+    "pandas==3.1.2",
+    "cyvcf2==0.35.1",
     "dash-bio==1.0.2",
     "dash-bootstrap-components==2.0.4",
     "pyarrow>=27.0.0",
